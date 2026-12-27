@@ -12,6 +12,10 @@
                         <div class="flex items-center gap-2">
                             <flux:heading level="3">{{ $integration->name }}</flux:heading>
                             <flux:badge size="sm" :color="$integration->is_active ? 'green' : 'zinc'">{{ $integration->is_active ? __('On') : __('Off') }}</flux:badge>
+                            <flux:badge size="sm">{{ $integration->role->label() }}</flux:badge>
+                            @if ($integration->model)
+                                <flux:text size="sm">{{ $integration->model }}</flux:text>
+                            @endif
                         </div>
                         <flux:text size="sm">
                             @if ($integration->last_used_at)
@@ -34,6 +38,24 @@
                                 </div>
                                 <flux:error name="names.{{ $id }}.name" />
                             </form>
+                            <form wire:submit="setRole('{{ $id }}')">
+                                <div class="flex gap-2">
+                                    <flux:select wire:model="roles.{{ $id }}" :aria-label="__('Role of :integration', ['integration' => $integration->name])">
+                                        @foreach ($integrationRoles as $role)
+                                            <flux:select.option :value="$role->value">{{ $role->label() }}</flux:select.option>
+                                        @endforeach
+                                    </flux:select>
+                                    <flux:button type="submit">{{ __('Set role') }}</flux:button>
+                                </div>
+                                <flux:error name="roles.{{ $id }}.role" />
+                            </form>
+                            <form wire:submit="setModel('{{ $id }}')">
+                                <div class="flex gap-2">
+                                    <flux:input wire:model="models.{{ $id }}" maxlength="100" :placeholder="__('States its model in each run')" :aria-label="__('Fixed model of :integration', ['integration' => $integration->name])" />
+                                    <flux:button type="submit">{{ __('Set model') }}</flux:button>
+                                </div>
+                                <flux:error name="models.{{ $id }}.model" />
+                            </form>
                         @endcan
                     </article>
                 @empty
@@ -43,6 +65,12 @@
                 @can('manage', $account)
                     <form wire:submit="create" class="space-y-3">
                         <flux:input wire:model="integrationForm.name" maxlength="50" :label="__('New integration')" :description="__('You can also name one when you connect.')" :placeholder="__('My Claude')" required />
+                        <flux:radio.group wire:model="integrationForm.role" :label="__('Role')">
+                            @foreach ($integrationRoles as $role)
+                                <flux:radio :value="$role->value" :label="$role->label()" :description="$role->description()" />
+                            @endforeach
+                        </flux:radio.group>
+                        <flux:input wire:model="integrationForm.model" maxlength="100" :label="__('Fixed model (optional)')" :description="__('Without one, it states its model when it starts a run.')" :placeholder="__('Fable 5.2')" />
                         <flux:button type="submit" size="sm">{{ __('Add integration') }}</flux:button>
                     </form>
                 @endcan

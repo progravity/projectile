@@ -37,7 +37,7 @@ class ApproveConnectionController extends Controller
 
         return DB::transaction(function () use ($request, $psrResponse, $account, $createIntegration, $connection, $approve): Response {
             $integration = $request->input('integration') === self::NEW_INTEGRATION
-                ? $createIntegration->handle($account, $request->only('name'))
+                ? $createIntegration->handle($account, $request->only('name', 'role'))
                 : $this->existing($account, $request->string('integration')->value());
 
             $connection->integrationId = $integration->id;

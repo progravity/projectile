@@ -105,3 +105,17 @@ it('refuses an edit it cannot place', function (array $edit, string $message) {
     'a part it does not have' => [['part' => 'body', 'passage' => 'One'], 'CB-1 has no body. It has: description, agent_notes.'],
     'no such record' => [['on' => 'CB-9', 'passage' => 'One'], 'There is no issue CB-9.'],
 ]);
+
+it('features a document of a project, and not one of the account', function () {
+    callTool($this->integration, CreateDocumentTool::class, ['title' => 'Plan', 'project' => 'CB', 'featured' => true])->assertOk();
+    $plan = Document::sole();
+    expect(readTool($this->integration, GetDocumentTool::class, ['document' => $plan->public_id])['featured'])->toBeTrue();
+
+    callTool($this->integration, UpdateDocumentTool::class, ['document' => $plan->public_id, 'featured' => false])
+        ->assertOk()->assertSee('took it off the project’s home page');
+    expect($plan->fresh()->is_featured)->toBeFalse();
+
+    callTool($this->integration, CreateDocumentTool::class, ['title' => 'Shared', 'featured' => true])
+        ->assertHasErrors(['Only a document in a project can be featured.']);
+    expect(Document::count())->toBe(1);
+});

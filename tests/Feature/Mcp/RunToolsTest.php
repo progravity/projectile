@@ -11,6 +11,7 @@ use App\Mcp\Tools\GetRunTool;
 use App\Mcp\Tools\StartEntryTool;
 use App\Mcp\Tools\StartRunTool;
 use App\Mcp\Tools\UpdateRunTool;
+use App\Mcp\Tools\WritePickUpHereTool;
 use App\Models\Epic;
 use App\Models\Integration;
 use App\Models\Issue;
@@ -30,6 +31,14 @@ function startRunOn(Integration $integration, string $on): Run
     callTool($integration, StartRunTool::class, ['on' => $on, 'model' => 'Fable 5.2'])->assertOk();
 
     return Run::query()->latest('id')->firstOrFail();
+}
+
+/**
+ * Write Pick up here for CB, without which a run cannot end.
+ */
+function writeNextStep(Integration $integration): void
+{
+    callTool($integration, WritePickUpHereTool::class, ['project' => 'CB', 'steps' => [['text' => 'Go on']]])->assertOk();
 }
 
 it('walks a whole epic run', function () {
@@ -60,13 +69,14 @@ it('walks a whole epic run', function () {
     ])->assertOk()->assertSee('Ended CB-2 as Needs review. It is now In Review.');
     expect($status('CB-2'))->toBe(StatusKind::InReview)->and($next())->toBe('CB-3');
 
+    writeNextStep($this->integration);
     callTool($this->integration, EndRunTool::class, ['run' => $run, 'result' => 'finished', 'summary' => 'Two issues'])
         ->assertOk()->assertSee('as Finished. The epic is At risk.');
 
     expect($health())->toBe('at_risk')->and($status('CB-3'))->toBe(StatusKind::Todo);
     $report = readTool($this->integration, GetRunTool::class, ['run' => $run]);
     expect($report)->toMatchArray([
-        'on' => 'CB/booking', 'result' => 'finished', 'author' => 'My Claude', 'model' => 'Fable 5.2', 'effort' => 'high',
+        'on' => 'CB/booking', 'result' => 'finished', 'author' => 'My Claude · Fable 5.2', 'model' => 'Fable 5.2', 'effort' => 'high',
         'starting_commit' => 'abc1234', 'time_cap_hours' => 3, 'summary' => 'Two issues',
     ])->toHaveKeys(['started_at', 'ended_at'])
         ->and($report['entries'][0])->toMatchArray(['issue' => 'CB-1', 'outcome' => 'closed', 'commit' => 'def5678', 'checks_passed' => true])
@@ -79,6 +89,7 @@ it('runs a single issue', function () {
 
     callTool($this->integration, StartEntryTool::class, ['run' => $run->public_id, 'issue' => 'cb-1'])->assertOk();
     callTool($this->integration, EndEntryTool::class, ['run' => $run->public_id, 'issue' => 'CB-1', 'outcome' => 'closed'])->assertOk();
+    writeNextStep($this->integration);
     callTool($this->integration, EndRunTool::class, ['run' => $run->public_id, 'result' => 'finished'])
         ->assertOk()->assertSee("Ended the run {$run->public_id} as Finished.")->assertDontSee('The epic');
 
@@ -86,13 +97,15 @@ it('runs a single issue', function () {
 });
 
 it('refuses a run on nothing, or without a model', function (array $arguments, string $message) {
+    Issue::factory()->for($this->project)->create();
+
     callTool($this->integration, StartRunTool::class, $arguments)->assertHasErrors([$message]);
 
     expect(Run::count())->toBe(0);
 })->with([
     'no such epic' => [['on' => 'CB/none', 'model' => 'Fable 5.2'], 'There is no epic CB/none.'],
     'no such issue' => [['on' => 'CB-9', 'model' => 'Fable 5.2'], 'There is no issue CB-9.'],
-    'no model' => [['on' => 'CB-9'], 'Missing argument: model.'],
+    'no model' => [['on' => 'CB-1'], 'Say which model you are. This integration has no fixed model.'],
 ]);
 
 it('refuses to start an issue out of turn', function () {
@@ -144,6 +157,7 @@ it('takes nothing more once it has ended', function () {
     $end = fn (string $result) => callTool($this->integration, EndRunTool::class, ['run' => $run->public_id, 'result' => $result]);
 
     $end('running')->assertHasErrors(['result must be one of: finished, reached_time_cap, stopped.']);
+    writeNextStep($this->integration);
     $end('stopped')->assertOk();
     $end('finished')->assertHasErrors(['This run has ended. Start a new run to go on.']);
     callTool($this->integration, StartEntryTool::class, ['run' => $run->public_id, 'issue' => 'CB-1'])
@@ -154,4 +168,12 @@ it('takes nothing more once it has ended', function () {
 
 it('refuses a run there is not', function () {
     callTool($this->integration, GetRunTool::class, ['run' => 'run_x'])->assertHasErrors(['There is no run run_x.']);
+});
+
+it('takes the fixed model of an integration over one it states', function () {
+    $this->integration->update(['model' => 'Opus 5.6']);
+    Issue::factory()->for($this->project)->create();
+
+    callTool($this->integration, StartRunTool::class, ['on' => 'CB-1'])->assertOk()->assertSee('as Opus 5.6.');
+    expect(startRunOn($this->integration, 'CB-1')->model)->toBe('Opus 5.6');
 });

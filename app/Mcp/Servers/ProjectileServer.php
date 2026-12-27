@@ -27,8 +27,11 @@ class ProjectileServer extends Server
         - An epic is several issues with one outcome, named CB/online-booking.
         - The run order is an epic's list of issues, in the order to work them. The next issue is the first that is in Todo, ready, and has its needs finished.
         - A run is one session of AI work on an epic or a single issue, with an entry for each issue worked.
+        - A follow-up is something left for a person to decide or do.
+        - Pick up here is a project's list of the steps to take next. A run cannot end until it is written.
+        - Your role is in get_account. A Planner can do everything. A Builder reads everything, creates issues, comments, adds agent notes and follow-ups, and writes its runs and Pick up here. It asks the planner for the rest.
 
-        To run an epic: read it, start_run, then for each issue get_next_issue, start_entry, do the work, end_entry. Then end_run.
+        To run an epic: read it, start_run, then for each issue get_next_issue, start_entry, do the work, end_entry. Then write_pick_up_here and end_run.
 
         Domains, labels, milestones, documents and runs go by ID. Empty fields are left out of replies. Texts are Markdown; change part of one with edit_text.
         MARKDOWN;
@@ -47,6 +50,8 @@ class ProjectileServer extends Server
         Tools\ListDocumentsTool::class,
         Tools\GetDocumentTool::class,
         Tools\GetRunTool::class,
+        Tools\GetWaitingOnYouTool::class,
+        Tools\ListFollowUpsTool::class,
         Tools\CreateProjectTool::class,
         Tools\UpdateProjectTool::class,
         Tools\CreateIssueTool::class,
@@ -64,5 +69,8 @@ class ProjectileServer extends Server
         Tools\EndEntryTool::class,
         Tools\UpdateRunTool::class,
         Tools\EndRunTool::class,
+        Tools\WritePickUpHereTool::class,
+        Tools\AddFollowUpTool::class,
+        Tools\CloseFollowUpTool::class,
     ];
 }

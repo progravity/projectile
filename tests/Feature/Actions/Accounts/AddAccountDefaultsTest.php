@@ -40,3 +40,19 @@ it('leaves what an account already has as it is', function () {
         ->and($account->labels()->count())->toBe(6)
         ->and($account->statuses()->where('kind', StatusKind::Todo)->sole()->name)->toBe('Next');
 });
+
+it('gives a new account an issue template with its required headings', function () {
+    $account = User::factory()->withAccount()->create()->ownedAccounts()->sole();
+
+    expect($account->issue_headings)->toBe(['Context', 'What should happen', 'Constraints', 'Done when', 'How to check'])
+        ->and($account->issue_template)->toBe("## Context\n\n## What should happen\n\n## Constraints\n\n## Done when\n\n## How to check\n");
+});
+
+it('leaves a template that has been changed as it is', function () {
+    $account = User::factory()->withAccount()->create()->ownedAccounts()->sole();
+    $account->forceFill(['issue_headings' => [], 'issue_template' => null])->save();
+
+    app(AddAccountDefaults::class)->handle($account);
+
+    expect($account->fresh())->issue_headings->toBe([])->issue_template->toBeNull();
+});

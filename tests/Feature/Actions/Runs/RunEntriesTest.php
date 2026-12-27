@@ -86,7 +86,7 @@ it('says why no issue in the run order can start', function () {
 });
 
 it('starts a single issue only when it is ready and what it needs is finished', function () {
-    [$needed, $issue] = Issue::factory()->count(2)->for(Project::factory()->create(['prefix' => 'CB']))->create();
+    [$needed, $issue] = Issue::factory()->count(2)->for(Project::factory()->create(['prefix' => 'CB']))->create(['description' => READY_DESCRIPTION]);
     $run = app(StartRun::class)->handle($issue, User::factory()->create(), ['model' => 'Fable 5.2']);
     $start = fn () => app(StartRunEntry::class)->handle($run, 'CB-2');
 

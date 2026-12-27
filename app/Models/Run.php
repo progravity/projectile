@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Contracts\Author;
 use App\Enums\RunResult;
 use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
@@ -33,8 +34,10 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
  * @property string|null $summary
  * @property CarbonImmutable $started_at
  * @property CarbonImmutable|null $ended_at
+ * @property CarbonImmutable|null $pick_up_written_at When its integration last wrote Pick up here during it.
  * @property-read Account $account
  * @property-read Project $project
+ * @property-read Model|null $author
  * @property-read Epic|null $epic
  * @property-read Issue|null $issue
  * @property-read Collection<int, RunEntry> $entries
@@ -61,7 +64,16 @@ class Run extends Model
             'left_rows_waiting' => 'boolean',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
+            'pick_up_written_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Who ran it, such as "My Claude · Fable 5.2".
+     */
+    public function byline(): string
+    {
+        return $this->author instanceof Author ? "{$this->author->authorName()} · {$this->model}" : $this->model;
     }
 
     protected function describeCreation(): string
@@ -83,7 +95,7 @@ class Run extends Model
      */
     protected function unrecordedFields(): array
     {
-        return ['started_at', 'ended_at', 'left_rows_waiting'];
+        return ['started_at', 'ended_at', 'pick_up_written_at', 'left_rows_waiting'];
     }
 
     /**

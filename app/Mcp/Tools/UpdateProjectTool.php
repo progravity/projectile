@@ -6,18 +6,21 @@ use App\Actions\Projects\AddDomain;
 use App\Actions\Projects\RemoveDomain;
 use App\Actions\Projects\RenameDomain;
 use App\Actions\Projects\UpdateProject;
+use App\Actions\WorkflowFacts\SetWorkflowFacts;
+use App\Enums\WorkflowFact;
 use App\Mcp\Input;
 use App\Mcp\Refusal;
 use App\Models\Domain;
 use App\Models\Project;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Name('update_project')]
 #[Title('Update project')]
-#[Description('Change a project or its domains. Send only what changes.')]
+#[Description('Change a project, its domains or its workflow facts. Send only what changes.')]
 class UpdateProjectTool extends ProjectileTool
 {
     public function __construct(
@@ -25,6 +28,7 @@ class UpdateProjectTool extends ProjectileTool
         private AddDomain $addDomain,
         private RenameDomain $renameDomain,
         private RemoveDomain $removeDomain,
+        private SetWorkflowFacts $setFacts,
     ) {}
 
     public function schema(JsonSchema $schema): array
@@ -37,6 +41,10 @@ class UpdateProjectTool extends ProjectileTool
             'add_domains' => $schema->array()->items($schema->string())->description('Names'),
             'rename_domains' => $schema->array()->items($schema->object(['id' => $schema->string()->required(), 'name' => $schema->string()->required()])),
             'remove_domains' => $schema->array()->items($schema->string())->description('Domain IDs. Their issues stay'),
+            'workflow' => $schema->object(array_combine(
+                array_column(WorkflowFact::cases(), 'value'),
+                array_map(fn (WorkflowFact $fact): Type => $schema->string()->nullable(), WorkflowFact::cases()),
+            ))->description('How work is done in its repo. Null takes the account\'s own'),
         ];
     }
 
@@ -56,6 +64,8 @@ class UpdateProjectTool extends ProjectileTool
         foreach ($input->strings('add_domains') as $name) {
             $this->addDomain->handle($project, ['name' => $name]);
         }
+
+        $this->setFacts->handle($project, $input->object('workflow'));
 
         return $this->changed($project->prefix);
     }

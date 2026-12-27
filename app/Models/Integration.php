@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Contracts\Author;
+use App\Enums\IntegrationRole;
 use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Database\Factories\IntegrationFactory;
@@ -20,19 +21,29 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
  * @property string $public_id
  * @property int $account_id
  * @property string $name
+ * @property IntegrationRole $role
+ * @property string|null $model The model it always is, or null if it says so at the start of each run.
  * @property bool $is_active
  * @property CarbonImmutable|null $last_used_at
  * @property-read Account|null $account
  */
-#[Fillable(['name', 'is_active'])]
+#[Fillable(['name', 'role', 'model', 'is_active'])]
 class Integration extends Model implements Author
 {
     /** @use HasFactory<IntegrationFactory> */
     use HasFactory, HasPublicId, RecordsChanges;
 
+    /** @var array<string, mixed> */
+    protected $attributes = ['role' => 'builder'];
+
     public function publicIdPrefix(): string
     {
         return 'integ';
+    }
+
+    public function isBuilder(): bool
+    {
+        return $this->role === IntegrationRole::Builder;
     }
 
     public function authorName(): string
@@ -45,7 +56,7 @@ class Integration extends Model implements Author
      */
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'last_used_at' => 'datetime'];
+        return ['role' => IntegrationRole::class, 'is_active' => 'boolean', 'last_used_at' => 'datetime'];
     }
 
     protected function describeCreation(): string

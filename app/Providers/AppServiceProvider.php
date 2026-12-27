@@ -91,7 +91,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureConnections(): void
     {
         Passport::tokensCan([
-            self::CONNECTION_SCOPE => __('Read and change every project, epic, issue, run and document'),
+            self::CONNECTION_SCOPE => __('Read every project, epic, issue, run and document, and change what its role allows'),
         ]);
         Passport::defaultScopes([self::CONNECTION_SCOPE]);
         Passport::tokensExpireIn(CarbonInterval::hour());

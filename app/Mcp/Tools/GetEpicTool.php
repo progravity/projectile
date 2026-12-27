@@ -36,6 +36,7 @@ class GetEpicTool extends ProjectileTool
             'epic' => $epic->reference(),
             'name' => $epic->name,
             'summary' => $epic->summary,
+            'author' => $epic->byline(),
             'status' => $epic->status->value,
             'health' => $epic->health()?->value,
             'latest_run' => $epic->latestRun?->public_id,

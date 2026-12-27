@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\Documents\CreateDocument;
+use App\Actions\Documents\FeatureDocument;
 use App\Mcp\Input;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -16,6 +17,7 @@ class CreateDocumentTool extends ProjectileTool
 {
     public function __construct(
         private CreateDocument $createDocument,
+        private FeatureDocument $featureDocument,
     ) {}
 
     public function schema(JsonSchema $schema): array
@@ -24,6 +26,7 @@ class CreateDocumentTool extends ProjectileTool
             'title' => $schema->string()->required(),
             'body' => $schema->string()->description('Markdown'),
             'project' => $schema->string()->description('Prefix, such as CB. Leave out for the whole account'),
+            'featured' => $schema->boolean()->description('Shown on its project\'s home page'),
         ];
     }
 
@@ -34,6 +37,10 @@ class CreateDocumentTool extends ProjectileTool
             $this->integration(),
             $input->only('title', 'body'),
         );
+
+        if ($input->boolean('featured')) {
+            $this->featureDocument->handle($document, true);
+        }
 
         return "Created the document {$document->public_id}: {$document->title}.";
     }

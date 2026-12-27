@@ -205,15 +205,15 @@ Nothing is committed. Two ideas are already on the list:
 - The Reviewer role, with verdicts from several models shown side by side.
 - Statuses and labels of a project’s own, if a project ever needs them.
 
-## Left out, and open questions
+## Left out, and settled questions
 
 ### Left out
 
 Projectile has none of these: cycles, triage, initiatives, roadmaps, customers, releases, saved views, estimates, priorities, assignees, due dates, notifications, links to outside services, or anything for several people working together beyond what the Auth package provides.
 
-### Open questions
+### Settled questions
 
-- [ ] Is Pick up here wanted? James raised it as an idea, not a decision. It sits in phase 2 for now.
-- [ ] Is “Pick up here” the right name for it?
-- [ ] Does each integration have a fixed model, or state its model at the start of each run?
-- [ ] How are issues that sit in no epic ordered in Next up?
+- Pick up here is built in phase 2, under that name.
+- An integration can have a fixed model. If it has none, it states its model when it starts a run.
+- Next up comes only from the run orders of epics in progress. Issues that sit in no epic are not in it.
+- The Reviewer role waits for phase 4. Phase 2 has the Planner and Builder roles only.

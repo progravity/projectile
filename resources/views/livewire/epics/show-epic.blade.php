@@ -53,7 +53,7 @@
                 <div class="space-y-1">
                     <flux:heading size="xl" level="1">{{ $epic->name }}</flux:heading>
                     <flux:text>{{ $epic->summary }}</flux:text>
-                    <x-author :author="$epic->author" :at="$epic->created_at" />
+                    <x-author :of="$epic" :at="$epic->created_at" />
                 </div>
                 <flux:spacer />
                 @can('contribute', $account)

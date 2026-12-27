@@ -14,6 +14,8 @@ use Laravel\Mcp\Server\Attributes\Title;
 #[Description('Start a run on an epic or on a single issue. Then start an entry for each issue as you take it.')]
 class StartRunTool extends ProjectileTool
 {
+    protected const bool FOR_BUILDERS = true;
+
     public function __construct(
         private StartRun $startRun,
     ) {}
@@ -22,7 +24,7 @@ class StartRunTool extends ProjectileTool
     {
         return [
             'on' => $schema->string()->description('An epic (CB/online-booking) or an issue (CB-24)')->required(),
-            'model' => $schema->string()->description('The model you are')->required(),
+            'model' => $schema->string()->description('The model you are. Required unless your integration has a fixed one'),
             'effort' => $schema->string(),
             'starting_commit' => $schema->string(),
             'time_cap_hours' => $schema->integer()->description('The epic\'s own unless given'),
@@ -39,6 +41,6 @@ class StartRunTool extends ProjectileTool
             $input->only('model', 'effort', 'starting_commit', 'time_cap_hours', 'summary'),
         );
 
-        return "Started the run {$run->public_id} on {$on}.";
+        return "Started the run {$run->public_id} on {$on} as {$run->model}.";
     }
 }

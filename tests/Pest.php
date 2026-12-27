@@ -54,6 +54,19 @@ expect()->extend('toBeOne', function () {
 */
 
 /**
+ * Someone with an account of their own.
+ */
+function owner(): User
+{
+    return User::factory()->withAccount()->create();
+}
+
+/**
+ * A description with every heading a new account asks for.
+ */
+const READY_DESCRIPTION = "## Context\n\nWhy\n\n## What should happen\n\nThis\n\n## Constraints\n\nNone\n\n## Done when\n\nIt does\n\n## How to check\n\nLook";
+
+/**
  * Call a tool the way a connection of this integration does.
  *
  * @param  class-string<Tool>  $tool

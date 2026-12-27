@@ -32,7 +32,7 @@ class UpdateIssueTool extends ProjectileTool
             'add_labels' => $schema->array()->items($schema->string())->description('Label IDs. Each replaces the one from its group'),
             'remove_labels' => $schema->array()->items($schema->string())->description('Label IDs'),
             'domain' => $schema->string()->description('Domain ID. Null for none')->nullable(),
-            'ready' => $schema->boolean()->description('Ready for Claude Code'),
+            'ready' => $schema->boolean()->description('Ready for Claude Code. Its description then needs every heading get_account lists'),
             'epic' => $schema->string()->description('Such as CB/online-booking. Joins the end of its run order. Null takes it out of its epic')->nullable(),
             'milestone' => $schema->string()->description('Milestone ID in its epic. Null for none')->nullable(),
             'needs' => $schema->array()->items($schema->string())->description('Issues that must be finished first, such as CB-3. Replaces all of them'),

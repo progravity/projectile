@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Integrations\SwitchIntegration;
+use App\Enums\IntegrationRole;
 use App\Mcp\Servers\ProjectileServer;
 use App\Models\Account;
 use App\Models\Integration;
@@ -9,11 +10,6 @@ use App\Models\User;
 use Illuminate\Support\Arr;
 use JamesGifford\Auth\SystemRole;
 use Laravel\Passport\Passport;
-
-function owner(): User
-{
-    return User::factory()->withAccount()->create();
-}
 
 it('sends a guest to sign in before asking for consent', function () {
     $this->get(route('passport.authorizations.authorize', authorizationQuery(registerClaude())))
@@ -212,4 +208,25 @@ it('allows a connection 120 requests a minute', function () {
     $limited = collect(range(1, 121))->map(fn () => callMcp($token)->status());
 
     expect($limited->countBy()->all())->toBe([200 => 120, 429 => 1]);
+});
+
+it('connects a new integration in the role that is chosen, or as a Builder', function (array $choices, IntegrationRole $role) {
+    $user = owner();
+
+    connectClaude($user, ['integration' => 'new', 'name' => 'Chat', ...$choices]);
+
+    expect(Integration::sole()->role)->toBe($role);
+})->with([
+    'Planner' => [['role' => 'planner'], IntegrationRole::Planner],
+    'Builder' => [['role' => 'builder'], IntegrationRole::Builder],
+    'none chosen' => [[], IntegrationRole::Builder],
+]);
+
+it('keeps the role of an integration that is connected again', function () {
+    $user = owner();
+    $integration = Integration::factory()->for($user->currentAccount)->create();
+
+    connectClaude($user, ['integration' => $integration->public_id, 'role' => 'builder']);
+
+    expect($integration->fresh()->role)->toBe(IntegrationRole::Planner);
 });

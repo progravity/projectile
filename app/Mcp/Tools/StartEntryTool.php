@@ -14,6 +14,8 @@ use Laravel\Mcp\Server\Attributes\Title;
 #[Description('Start work on an issue in a run. A run on an epic takes only the next issue in the run order.')]
 class StartEntryTool extends ProjectileTool
 {
+    protected const bool FOR_BUILDERS = true;
+
     public function __construct(
         private StartRunEntry $startEntry,
     ) {}
@@ -28,7 +30,7 @@ class StartEntryTool extends ProjectileTool
 
     protected function reply(Input $input): string|array
     {
-        $issue = $this->startEntry->handle($this->run($input->string('run')), $input->string('issue'))->issue;
+        $issue = $this->startEntry->handle($this->runToChange($input->string('run')), $input->string('issue'))->issue;
 
         return "Started {$issue->identifier()}. It is now {$issue->status->name}.";
     }

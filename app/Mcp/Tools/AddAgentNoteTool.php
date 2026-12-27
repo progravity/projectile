@@ -16,6 +16,8 @@ use Laravel\Mcp\Server\Attributes\Title;
 #[Description('Add one line to an issue\'s agent notes, as a list item.')]
 class AddAgentNoteTool extends ProjectileTool
 {
+    protected const bool FOR_BUILDERS = true;
+
     public function __construct(
         private UpdateIssue $updateIssue,
     ) {}
@@ -34,7 +36,7 @@ class AddAgentNoteTool extends ProjectileTool
         $note = trim($input->string('note'));
 
         if ($note === '' || preg_match('/\R/u', $note) === 1) {
-            throw new Refusal('The note must be one line. Use edit_text to add more to agent_notes.');
+            throw new Refusal('The note must be one line. Add each line in its own call.');
         }
 
         $issue = Issue::query()->whereKey($issue->id)->lockForUpdate()->sole();

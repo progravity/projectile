@@ -125,7 +125,7 @@ class ShowIssue extends Component
         $account = $this->account();
         $issue = $this->issue()->load([
             'author', 'status', 'domain', 'labels', 'needs.project', 'needs.status', 'comments.author',
-            'epicIssue.epic', 'epicIssue.milestone', 'runEntries.run',
+            'epicIssue.epic', 'epicIssue.milestone', 'runEntries.run.author', 'madeFromFollowUp',
         ]);
 
         return view('livewire.issues.show-issue', [

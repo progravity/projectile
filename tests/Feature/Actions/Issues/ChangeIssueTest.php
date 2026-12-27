@@ -41,7 +41,7 @@ it('moves an issue to a status, including canceled', function (StatusKind $kind)
 })->with(StatusKind::cases());
 
 it('marks an issue ready and not ready', function () {
-    $issue = Issue::factory()->create();
+    $issue = Issue::factory()->create(['description' => READY_DESCRIPTION]);
 
     app(SetIssueReady::class)->handle($issue, true);
     expect($issue->fresh()->is_ready)->toBeTrue();

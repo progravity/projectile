@@ -5,6 +5,7 @@ namespace App\Actions\Runs;
 use App\Actions\Concerns\ValidatesInput;
 use App\Enums\RunResult;
 use App\Models\EpicIssue;
+use App\Models\Integration;
 use App\Models\Run;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +18,8 @@ class EndRun
     /**
      * End a run with its result. For an epic's run this is also when it is
      * noted whether any row in the run order was left waiting, which counts
-     * towards the epic's health.
+     * towards the epic's health. An integration must have written Pick up here
+     * for the project since its run started.
      *
      * @param  array<string, mixed>  $input  summary
      */
@@ -31,6 +33,13 @@ class EndRun
 
         DB::transaction(function () use ($run, $result, $validated): void {
             $locked = $this->lockRunning($run->id);
+
+            if ($locked->author instanceof Integration && $locked->pick_up_written_at === null) {
+                throw ValidationException::withMessages(['run' => __('Write Pick up here for :project before ending this run.', [
+                    'project' => $locked->project->prefix,
+                ])]);
+            }
+
             $locked->fill($validated);
             $locked->result = $result;
             $locked->ended_at = now();

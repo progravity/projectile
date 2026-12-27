@@ -15,8 +15,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 class GetDocumentTool extends ProjectileTool
 {
-    use DescribesRecords;
-
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -32,7 +30,8 @@ class GetDocumentTool extends ProjectileTool
             'id' => $document->public_id,
             'title' => $document->title,
             'project' => $document->project?->prefix,
-            'author' => $this->nameOf($document->author),
+            'featured' => $document->is_featured ?: null,
+            'author' => $document->byline(),
             'updated_at' => $document->updated_at->toIso8601String(),
             'body' => $document->body,
         ];

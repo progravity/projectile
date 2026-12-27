@@ -7,6 +7,7 @@ use App\Contracts\Author;
 use App\Enums\EpicStatus;
 use App\Enums\RunResult;
 use App\Models\Epic;
+use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Run;
 use Illuminate\Database\Eloquent\Model;
@@ -20,16 +21,20 @@ class StartRun
     /**
      * Start a run on an epic or on a single issue. A run on an epic takes the
      * epic's time cap unless it is given its own, and a planned epic moves to
-     * In Progress.
+     * In Progress. An integration's fixed model stands, whatever model is given.
      *
      * @param  array<string, mixed>  $input  model, effort, starting_commit, time_cap_hours, summary
      */
     public function handle(Epic|Issue $subject, Author&Model $author, array $input): Run
     {
+        if ($author instanceof Integration && $author->model !== null) {
+            $input['model'] = $author->model;
+        }
+
         $run = new Run($this->validate($input, [
             'model' => ['required', ...$this->modelRules()],
             ...$this->runFactRules(),
-        ]));
+        ], $author instanceof Integration ? ['model.required' => __('Say which model you are. This integration has no fixed model.')] : []));
 
         if ($subject instanceof Epic) {
             $run->epic()->associate($subject);

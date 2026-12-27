@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasByline;
 use App\Support\CurrentAuthor;
 use App\Support\RecordedChanges;
 use Carbon\CarbonImmutable;
@@ -14,10 +15,13 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property int $id
  * @property int $account_id
  * @property string $what What the author did, such as "changed the title".
+ * @property string|null $author_model
  * @property CarbonImmutable $created_at
  */
 class Change extends Model
 {
+    use HasByline;
+
     public const null UPDATED_AT = null;
 
     /**
@@ -36,14 +40,6 @@ class Change extends Model
         app(RecordedChanges::class)->add($what);
 
         return $change;
-    }
-
-    /**
-     * @return MorphTo<Model, $this>
-     */
-    public function author(): MorphTo
-    {
-        return $this->morphTo();
     }
 
     /**

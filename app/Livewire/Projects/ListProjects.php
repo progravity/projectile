@@ -5,6 +5,7 @@ namespace App\Livewire\Projects;
 use App\Actions\Documents\CreateDocument;
 use App\Actions\Projects\CreateProject;
 use App\Livewire\Concerns\ActsInAccount;
+use App\Support\WaitingOnYou;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -46,8 +47,9 @@ class ListProjects extends Component
 
         return view('livewire.projects.list-projects', [
             'account' => $account,
+            'waiting' => WaitingOnYou::counts($account),
             'projects' => $account->projects()->select(['id', 'name', 'prefix'])
-                ->withCount('issues')->orderBy('name')->orderBy('id')->get(),
+                ->with('nextStep')->orderBy('name')->orderBy('id')->get(),
             'documents' => $account->documents()->whereNull('project_id')
                 ->select(['id', 'public_id', 'title'])->orderBy('title')->orderBy('id')->get(),
         ]);

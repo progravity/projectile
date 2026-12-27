@@ -53,17 +53,18 @@ class GetIssueTool extends ProjectileTool
                 'delivers' => $place->delivers,
                 'milestone' => $place->milestone?->name,
             ],
-            'author' => $this->nameOf($issue->author),
+            'author' => $issue->byline(),
+            'from_follow_up' => $issue->madeFromFollowUp?->public_id,
             'description' => $issue->description,
             'agent_notes' => $issue->agent_notes,
             'comments' => in_array('comments', $input->strings('with'), true)
                 ? $issue->comments()->with('author')->get()->map(fn (Comment $comment): array => [
-                    'author' => $this->nameOf($comment->author), 'at' => $comment->created_at->toIso8601String(), 'body' => $comment->body,
+                    'author' => $comment->byline(), 'at' => $comment->created_at->toIso8601String(), 'body' => $comment->body,
                 ])->all()
                 : null,
             'runs' => in_array('runs', $input->strings('with'), true)
-                ? $issue->runEntries()->with('run')->get()->map(fn (RunEntry $entry): array => [
-                    'run' => $entry->run->public_id, ...$this->entryFacts($entry),
+                ? $issue->runEntries()->with('run.author')->get()->map(fn (RunEntry $entry): array => [
+                    'run' => $entry->run->public_id, 'author' => $entry->run->byline(), ...$this->entryFacts($entry),
                 ])->all()
                 : null,
         ];

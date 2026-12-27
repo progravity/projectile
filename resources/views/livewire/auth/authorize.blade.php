@@ -56,6 +56,12 @@
                     :placeholder="__('My Claude')"
                     :required="$integrations->isEmpty()"
                 />
+
+                <flux:select name="role" :label="$integrations->isEmpty() ? __('Its role') : __('Role, for a new integration')">
+                    @foreach ([App\Enums\IntegrationRole::Builder, App\Enums\IntegrationRole::Planner] as $role)
+                        <flux:select.option :value="$role->value" :selected="old('role') === $role->value">{{ $role->label() }}: {{ $role->description() }}</flux:select.option>
+                    @endforeach
+                </flux:select>
             </form>
         @else
             <flux:text>{{ __('Only the owner or an administrator of the account can connect an AI to it.') }}</flux:text>

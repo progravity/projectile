@@ -15,6 +15,8 @@ use Laravel\Mcp\Server\Attributes\Title;
 #[Description('End work on an issue in a run with an outcome, which sets the issue\'s status.')]
 class EndEntryTool extends ProjectileTool
 {
+    protected const bool FOR_BUILDERS = true;
+
     public function __construct(
         private RecordRunOutcome $recordOutcome,
     ) {}
@@ -40,7 +42,7 @@ class EndEntryTool extends ProjectileTool
     {
         $outcome = RunOutcome::from($input->string('outcome'));
         $entry = $this->recordOutcome->handle(
-            $this->runEntry($this->run($input->string('run')), $input->string('issue')),
+            $this->runEntry($this->runToChange($input->string('run')), $input->string('issue')),
             $outcome,
             $input->only('commit', 'checks_passed', 'question', 'note', 'deviations', 'noticed', 'deploy_notes', 'draft_copy'),
         );

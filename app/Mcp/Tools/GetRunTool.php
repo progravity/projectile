@@ -33,7 +33,7 @@ class GetRunTool extends ProjectileTool
             'run' => $run->public_id,
             'on' => $run->epic?->reference() ?? $run->issue?->identifier(),
             'result' => $run->result->value,
-            'author' => $this->nameOf($run->author),
+            'author' => $run->byline(),
             ...$run->only(['model', 'effort', 'starting_commit', 'time_cap_hours']),
             'started_at' => $run->started_at->toIso8601String(),
             'ended_at' => $run->ended_at?->toIso8601String(),

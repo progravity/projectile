@@ -104,6 +104,32 @@ class Input
     }
 
     /**
+     * The fields given in an object, or none.
+     *
+     * @return array<string, mixed>
+     */
+    public function object(string $name): array
+    {
+        /** @var array<string, mixed> $fields */
+        $fields = Arr::wrap($this->arguments[$name] ?? []);
+
+        return $fields;
+    }
+
+    /**
+     * A list of objects, each with only the fields it was given.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function objects(string $name): array
+    {
+        /** @var list<array<string, mixed>> $items */
+        $items = Arr::wrap($this->arguments[$name] ?? []);
+
+        return $items;
+    }
+
+    /**
      * The given arguments, leaving out those that were not sent.
      *
      * @return array<string, mixed>

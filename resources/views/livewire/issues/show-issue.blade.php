@@ -16,13 +16,17 @@
             <div class="flex items-start gap-3">
                 <div>
                     <flux:heading size="xl" level="1">{{ $issue->identifier() }} {{ $issue->title }}</flux:heading>
-                    <x-author :author="$issue->author" :at="$issue->created_at" />
+                    <x-author :of="$issue" :at="$issue->created_at" />
                 </div>
                 <flux:spacer />
                 @can('contribute', $account)
                     <flux:button size="sm" wire:click="edit">{{ __('Edit issue') }}</flux:button>
                 @endcan
             </div>
+
+            @if ($issue->madeFromFollowUp)
+                <flux:text size="sm">{{ __('From the follow-up: :text', ['text' => $issue->madeFromFollowUp->text]) }}</flux:text>
+            @endif
 
             <section>
                 @if ($issue->description)
@@ -51,6 +55,7 @@
                             <flux:link :href="route('runs.show', $entry->run)" wire:navigate>{{ __('Run of :time', ['time' => $entry->run->started_at->toDayDateTimeString().' UTC']) }}</flux:link>
                             <x-run-outcome :$entry />
                         </div>
+                        <flux:text size="sm">{{ $entry->run->byline() }}</flux:text>
                         <x-run-entry :$entry />
                     </article>
                 @endforeach
@@ -62,7 +67,7 @@
 
             @forelse ($issue->comments as $comment)
                 <article wire:key="comment-{{ $loop->index }}" class="space-y-1 border-s-2 border-zinc-200 ps-4 dark:border-zinc-700">
-                    <x-author :author="$comment->author" :at="$comment->created_at" />
+                    <x-author :of="$comment" :at="$comment->created_at" />
                     <x-markdown :text="$comment->body" />
                 </article>
             @empty

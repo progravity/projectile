@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\PickUp\WritePickUp;
 use App\Livewire\Projects\ListProjects;
 use App\Models\Document;
+use App\Models\FollowUp;
 use App\Models\Project;
 use App\Models\User;
 use JamesGifford\Auth\Accounts\Services\AccountService;
@@ -107,4 +109,17 @@ it('stops working once the user has left the account', function () {
     app(AccountService::class)->detachUser($account, $member);
 
     $page->set('projectForm.name', 'Mine')->assertNotFound();
+});
+
+it('shows each project\'s first step that is not done, and how much is waiting', function () {
+    $project = Project::factory()->create(['name' => 'Alpha']);
+    Project::factory()->for($project->account)->create(['name' => 'Beta']);
+    app(WritePickUp::class)->handle($project, $project->account->owner, ['steps' => [
+        ['text' => 'Pull the changes', 'is_done' => true], ['text' => 'Try a booking'], ['text' => 'Go on'],
+    ]]);
+    FollowUp::factory()->count(2)->for($project)->create();
+
+    $this->actingAs($project->account->owner)->get(route('home'))
+        ->assertSeeInOrder(['Alpha', 'Next: Try a booking', '2 waiting on you', 'Beta', 'No next step.', 'Nothing waiting'])
+        ->assertDontSee(['Pull the changes', 'Go on']);
 });

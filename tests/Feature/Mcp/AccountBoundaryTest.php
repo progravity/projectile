@@ -9,6 +9,7 @@ use App\Models\Change;
 use App\Models\Document;
 use App\Models\Domain;
 use App\Models\Epic;
+use App\Models\FollowUp;
 use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Label;
@@ -35,6 +36,7 @@ beforeEach(function () {
         'domain' => Domain::factory()->for($project)->create(['name' => 'Secret domain'])->public_id,
         'milestone' => app(AddMilestone::class)->handle($epic, ['name' => 'Secret milestone'])->public_id,
     ];
+    $this->other['followUp'] = FollowUp::factory()->for($project)->create(['text' => 'Secret text'])->public_id;
     $this->otherAccount = $project->account;
 });
 
@@ -45,7 +47,7 @@ beforeEach(function () {
  */
 function everythingIn(int $accountId): array
 {
-    return collect(['projects', 'domains', 'epics', 'milestones', 'epic_issues', 'issues', 'comments', 'documents', 'labels', 'statuses', 'runs', 'run_entries', 'changes'])
+    return collect(['projects', 'domains', 'epics', 'milestones', 'epic_issues', 'issues', 'comments', 'documents', 'labels', 'statuses', 'runs', 'run_entries', 'changes', 'follow_ups', 'pick_up_lists', 'pick_up_steps'])
         ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->where('account_id', $accountId)->orderBy('id')->get()->toArray()])->all();
 }
 
@@ -96,6 +98,15 @@ function reachingCalls(): array
         'start_entry' => [Tools\StartEntryTool::class, ['run' => ':run', 'issue' => 'SEC-1']],
         'end_entry' => [Tools\EndEntryTool::class, ['run' => ':run', 'issue' => 'SEC-1', 'outcome' => 'closed']],
         'update_run' => [Tools\UpdateRunTool::class, ['run' => ':run', 'summary' => 'Mine']],
+        'get_waiting_on_you' => [Tools\GetWaitingOnYouTool::class, ['project' => 'SEC']],
+        'list_follow_ups' => [Tools\ListFollowUpsTool::class, ['project' => 'SEC']],
+        'add_follow_up' => [Tools\AddFollowUpTool::class, ['project' => 'SEC', 'text' => 'Mine']],
+        'add_follow_up from its run' => [Tools\AddFollowUpTool::class, ['project' => 'OWN', 'text' => 'Mine', 'run' => ':run']],
+        'add_follow_up from its issue' => [Tools\AddFollowUpTool::class, ['project' => 'OWN', 'text' => 'Mine', 'issue' => 'SEC-1']],
+        'close_follow_up' => [Tools\CloseFollowUpTool::class, ['follow_up' => ':followUp', 'as' => 'handled']],
+        'write_pick_up_here' => [Tools\WritePickUpHereTool::class, ['project' => 'SEC', 'steps' => [['text' => 'Mine']]]],
+        'update_project with facts' => [Tools\UpdateProjectTool::class, ['project' => 'SEC', 'workflow' => ['notes' => 'Mine']]],
+        'update_document featured' => [Tools\UpdateDocumentTool::class, ['document' => ':document', 'featured' => true]],
         'end_run' => [Tools\EndRunTool::class, ['run' => ':run', 'result' => 'stopped']],
     ];
 }
@@ -114,7 +125,7 @@ it('refuses to reach into another account', function (string $tool, array $argum
 
 it('reads only its own account when nothing is named', function (string $tool) {
     callTool($this->integration, $tool)->assertOk()->assertDontSee(['Secret', 'SEC']);
-})->with([Tools\GetAccountTool::class, Tools\ListProjectsTool::class, Tools\ListIssuesTool::class, Tools\ListDocumentsTool::class]);
+})->with([Tools\GetAccountTool::class, Tools\ListProjectsTool::class, Tools\ListIssuesTool::class, Tools\ListDocumentsTool::class, Tools\ListFollowUpsTool::class]);
 
 it('creates projects and documents in its own account', function () {
     $before = everythingIn($this->otherAccount->id);

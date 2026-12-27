@@ -1,14 +1,21 @@
 <?php
 
+use App\Actions\PickUp\WritePickUp;
 use App\Actions\Runs\EndRun;
+use App\Actions\Runs\RecordRunOutcome;
+use App\Actions\Runs\StartRunEntry;
 use App\Enums\EpicStatus;
+use App\Enums\RunOutcome;
 use App\Enums\RunResult;
 use App\Enums\StatusKind;
 use App\Livewire\Projects\ShowProject;
 use App\Models\Document;
 use App\Models\Domain;
 use App\Models\Epic;
+use App\Models\FollowUp;
+use App\Models\Integration;
 use App\Models\Issue;
+use App\Models\PickUpStep;
 use App\Models\Project;
 use App\Models\Run;
 use App\Models\User;
@@ -19,10 +26,9 @@ it('shows the project at its prefix', function () {
     $project = Project::factory()->create(['name' => 'CodeBearing', 'prefix' => 'CB', 'description' => 'It is **good**. <script>bad()</script>']);
     Domain::factory()->for($project)->create(['name' => 'Billing']);
     Document::factory()->for($project->account)->for($project)->create(['title' => 'Decisions']);
-    Issue::factory()->for($project)->create(['title' => 'Fix the page']);
 
     $this->actingAs($project->account->owner)->get('/projects/CB')
-        ->assertSee(['CodeBearing', 'Billing', 'Decisions', 'CB-1', 'Fix the page'])
+        ->assertSee(['CodeBearing', 'Billing', 'Decisions'])
         ->assertSee('<strong>good</strong>', escape: false)
         ->assertDontSee('<script>bad()', escape: false);
 });
@@ -46,103 +52,6 @@ it('sends guests to sign in', function () {
     $this->get('/projects/CB')->assertRedirect(route('login'));
 });
 
-it('filters issues', function (string $filter, Closure $value) {
-    $project = Project::factory()->create();
-    $domain = Domain::factory()->for($project)->create();
-    $match = Issue::factory()->for($project)->status(StatusKind::Todo)->ready()->create(['title' => 'Wanted', 'domain_id' => $domain->id]);
-    $match->labels()->attach($project->account->labels()->where('name', 'Bug')->sole());
-    $other = Issue::factory()->for($project)->create(['title' => 'Unwanted']);
-    $other->labels()->attach($project->account->labels()->where('name', 'Idea')->sole());
-
-    Livewire::actingAs($project->account->owner)
-        ->withQueryParams([$filter => $value($project, $domain)])
-        ->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->assertSee('Wanted')
-        ->assertDontSee('Unwanted')
-        ->set($filter, '')
-        ->assertSee(['Wanted', 'Unwanted']);
-})->with([
-    'by status' => ['status', fn () => 'todo'],
-    'by label' => ['label', fn (Project $project) => $project->account->labels()->where('name', 'Bug')->sole()->public_id],
-    'by domain' => ['domain', fn (Project $project, Domain $domain) => $domain->public_id],
-    'by ready' => ['ready', fn () => 'yes'],
-]);
-
-it('filters to issues that are not ready', function () {
-    $project = Project::factory()->create();
-    Issue::factory()->for($project)->ready()->create(['title' => 'Prepared']);
-    Issue::factory()->for($project)->create(['title' => 'Rough']);
-
-    Livewire::actingAs($project->account->owner)
-        ->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->set('ready', 'no')
-        ->assertSee('Rough')
-        ->assertDontSee('Prepared');
-});
-
-it('returns to the first page of issues when a filter changes', function () {
-    $project = Project::factory()->create();
-    Issue::factory()->count(51)->for($project)->create();
-
-    Livewire::actingAs($project->account->owner)
-        ->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->call('gotoPage', 2)
-        ->set('status', 'backlog')
-        ->assertSee("{$project->prefix}-51");
-});
-
-it('saves the project and follows a changed prefix', function () {
-    $project = Project::factory()->create(['prefix' => 'AB']);
-
-    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'AB'])
-        ->call('edit')
-        ->assertSet('projectForm.name', $project->name)
-        ->set('projectForm', ['name' => 'New', 'prefix' => 'CD', 'description' => 'Text'])
-        ->call('save')
-        ->assertRedirect(route('projects.show', 'CD'));
-
-    expect($project->fresh())->name->toBe('New')->prefix->toBe('CD')->description->toBe('Text');
-});
-
-it('adds, renames and removes domains', function () {
-    $project = Project::factory()->create();
-    $page = Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->call('edit')
-        ->set('domainForm.name', 'Biling')
-        ->call('addDomain')
-        ->assertSet('domainForm.name', '');
-    $domain = $project->domains()->sole();
-
-    $page->set("domainNames.{$domain->public_id}", 'Billing')->call('renameDomain', $domain->public_id);
-    expect($domain->fresh()->name)->toBe('Billing');
-
-    $page->call('removeDomain', $domain->public_id);
-    expect($project->domains()->count())->toBe(0);
-});
-
-it('does not reach another project\'s domains', function (string $method) {
-    $project = Project::factory()->create();
-    $domain = Domain::factory()->create(['name' => 'Theirs']);
-
-    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->set("domainNames.{$domain->public_id}", 'Mine')
-        ->call($method, $domain->public_id)
-        ->assertNotFound();
-
-    expect($domain->fresh()->name)->toBe('Theirs');
-})->with(['renameDomain', 'removeDomain']);
-
-it('creates an issue and opens it', function () {
-    $project = Project::factory()->create(['prefix' => 'CB']);
-
-    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])
-        ->set('issueForm', ['title' => 'Fix it', 'description' => 'How'])
-        ->call('createIssue')
-        ->assertRedirect(route('issues.show', 'CB-1'));
-
-    expect($project->issues()->sole())->title->toBe('Fix it')->description->toBe('How');
-});
-
 it('creates a document in the project', function () {
     $project = Project::factory()->create();
 
@@ -153,22 +62,6 @@ it('creates a document in the project', function () {
 
     expect($project->documents()->sole()->title)->toBe('Decisions');
 });
-
-it('refuses every change by a viewer', function (string $method, array $arguments = []) {
-    $project = Project::factory()->create(['name' => 'Same']);
-    $viewer = User::factory()->memberOf($project->account, SystemRole::VIEWER)->create();
-
-    Livewire::actingAs($viewer)->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->set('projectForm', ['name' => 'Changed', 'prefix' => 'XX'])
-        ->set('issueForm.title', 'Changed')
-        ->set('documentForm.title', 'Changed')
-        ->set('domainForm.name', 'Changed')
-        ->call($method)
-        ->assertForbidden();
-
-    expect($project->fresh()->name)->toBe('Same')
-        ->and($project->issues()->count() + $project->documents()->count() + $project->domains()->count())->toBe(0);
-})->with(['save', 'addDomain', 'createIssue', 'createDocument']);
 
 it('lists the project\'s epics with their status, health and progress', function () {
     $project = Project::factory()->create();
@@ -210,3 +103,112 @@ it('refuses a new epic by a viewer', function () {
 
     expect(Epic::count())->toBe(0);
 });
+
+it('shows the parts of the home page in order', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    $integration = Integration::factory()->for($project->account)->create(['name' => 'My Claude', 'model' => 'Fable 5.2']);
+    app(WritePickUp::class)->handle($project, $integration, ['steps' => [['text' => 'Pull the changes', 'command' => 'git pull']]]);
+    Document::factory()->for($project->account)->for($project)->create(['title' => 'The plan', 'is_featured' => true]);
+    $epic = Epic::factory()->for($project)->withIssues(2)->create(['name' => 'Booking', 'status' => EpicStatus::InProgress]);
+    $project->issues()->where('number', 2)->sole()->update(['title' => 'Book a time']);
+    $run = Run::factory()->for($epic)->create(['model' => 'Opus 5.6']);
+    app(RecordRunOutcome::class)->handle(app(StartRunEntry::class)->handle($run, 'CB-1'), RunOutcome::NeedsReview, ['question' => 'Which color?']);
+    FollowUp::factory()->for($project)->create(['text' => 'Ask for keys']);
+    foreach (['Manual' => 'Point the domain', 'Found' => 'It is slow'] as $label => $title) {
+        Issue::factory()->for($project)->create(['title' => $title])->labels()->attach($project->account->labels()->where('name', $label)->sole());
+    }
+
+    $this->actingAs($project->account->owner)->get('/projects/CB')->assertSeeInOrder([
+        'Pick up here', 'My Claude · Fable 5.2', 'Pull the changes', 'git pull',
+        'Featured documents', 'The plan',
+        'Next up', 'CB-2 Book a time',
+        'Waiting on you', 'CB-1', 'Which color?', 'Ask for keys', 'Point the domain', 'It is slow',
+        'Epics', 'Booking', 'In Progress', 'At risk', '0 of 2 finished',
+        'Latest run', 'Run on Booking', 'Running', 'Needs review: 1', 'Opus 5.6',
+    ]);
+});
+
+it('says why an issue that is next up cannot start', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    Epic::factory()->for($project)->withIssues(1)->create(['status' => EpicStatus::InProgress]);
+    $project->issues()->sole()->update(['is_ready' => false]);
+
+    $this->actingAs($project->account->owner)->get('/projects/CB')->assertSee('CB-1 is not marked ready for Claude Code');
+});
+
+it('edits Pick up here as the signed-in user, and keeps what is ticked', function () {
+    $project = Project::factory()->create();
+    $integration = Integration::factory()->for($project->account)->create();
+    app(WritePickUp::class)->handle($project, $integration, ['steps' => [['text' => 'One', 'is_done' => true], ['text' => 'Two'], ['text' => 'Three']]]);
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->call('editPickUp')
+        ->call('removeStep', 1)
+        ->call('raiseStep', 1)
+        ->call('addStep')
+        ->call('savePickUp')->assertHasErrors('steps.2.text')
+        ->set('steps.2.text', 'Four')->set('steps.2.command', 'go')
+        ->call('savePickUp')->assertHasNoErrors()->assertSet('editingPickUp', false);
+
+    expect($project->pickUpSteps()->get()->map->only(['text', 'command', 'is_done'])->all())->toBe([
+        ['text' => 'Three', 'command' => null, 'is_done' => false],
+        ['text' => 'One', 'command' => null, 'is_done' => true],
+        ['text' => 'Four', 'command' => 'go', 'is_done' => false],
+    ])->and($project->pickUpList()->sole()->author->is($project->account->owner))->toBeTrue();
+});
+
+it('ticks a step, and closes follow-ups both ways', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    app(WritePickUp::class)->handle($project, $project->account->owner, ['steps' => [['text' => 'One']]]);
+    [$handled, $turned] = FollowUp::factory()->count(2)->for($project)->create();
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])
+        ->call('tickStep', PickUpStep::sole()->public_id, true)
+        ->call('closeFollowUp', $handled->public_id)
+        ->call('turnIntoIssue', $turned->public_id)
+        ->assertDontSee([$handled->text, $turned->text]);
+
+    expect(PickUpStep::sole()->is_done)->toBeTrue()
+        ->and($handled->fresh())->isOpen()->toBeFalse()->became_issue_id->toBeNull()
+        ->and($turned->fresh()->becameIssue->identifier())->toBe('CB-1');
+    $this->get('/issues/CB-1')->assertSee("From the follow-up: {$turned->text}");
+});
+
+it('does not reach another project\'s steps or follow-ups', function (string $method, Closure $id, array $more = []) {
+    $project = Project::factory()->create();
+    $other = Project::factory()->for($project->account)->create();
+    app(WritePickUp::class)->handle($other, $project->account->owner, ['steps' => [['text' => 'One']]]);
+    $followUp = FollowUp::factory()->for($other)->create();
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->call($method, $id($followUp), ...$more)->assertNotFound();
+
+    expect(PickUpStep::sole()->is_done)->toBeFalse()->and($followUp->fresh()->isOpen())->toBeTrue();
+})->with([
+    'tickStep' => ['tickStep', fn () => PickUpStep::sole()->public_id, [true]],
+    'closeFollowUp' => ['closeFollowUp', fn (FollowUp $followUp) => $followUp->public_id],
+    'turnIntoIssue' => ['turnIntoIssue', fn (FollowUp $followUp) => $followUp->public_id],
+]);
+
+it('refuses every change by a viewer', function (string $method, ?Closure $arguments = null) {
+    $project = Project::factory()->create();
+    app(WritePickUp::class)->handle($project, $project->account->owner, ['steps' => [['text' => 'One']]]);
+    $followUp = FollowUp::factory()->for($project)->create();
+    $viewer = User::factory()->memberOf($project->account, SystemRole::VIEWER)->create();
+
+    Livewire::actingAs($viewer)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->assertDontSee(['Edit steps', 'Edit project', 'Turn into an issue'])
+        ->set('documentForm.title', 'Changed')
+        ->call($method, ...($arguments === null ? [] : $arguments($followUp)))
+        ->assertForbidden();
+
+    expect(PickUpStep::sole()->is_done)->toBeFalse()
+        ->and($followUp->fresh()->isOpen())->toBeTrue()
+        ->and($project->documents()->count() + $project->issues()->count())->toBe(0);
+})->with([
+    'savePickUp' => ['savePickUp'],
+    'tickStep' => ['tickStep', fn () => [PickUpStep::sole()->public_id, true]],
+    'closeFollowUp' => ['closeFollowUp', fn (FollowUp $followUp) => [$followUp->public_id]],
+    'turnIntoIssue' => ['turnIntoIssue', fn (FollowUp $followUp) => [$followUp->public_id]],
+    'createDocument' => ['createDocument'],
+]);

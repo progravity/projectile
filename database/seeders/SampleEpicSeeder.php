@@ -90,7 +90,11 @@ class SampleEpicSeeder extends Seeder
         $identifiers = [];
 
         foreach (self::ISSUES as [$title, $delivers, $needs]) {
-            $issue = $createIssue->handle($project, $owner, ['title' => $title]);
+            $issue = $createIssue->handle($project, $owner, [
+                'title' => $title,
+                'description' => "## Context\n\nPart of online booking.\n\n## What should happen\n\n".($delivers ?? 'To be decided')
+                    .".\n\n## Constraints\n\nNone.\n\n## Done when\n\nIt works on staging.\n\n## How to check\n\nTry it.",
+            ]);
             $changeStatus->handle($issue, StatusKind::Todo);
             $setReady->handle($issue, true);
 

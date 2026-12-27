@@ -16,6 +16,8 @@ use Laravel\Mcp\Server\Attributes\Title;
 #[Description('Change a run\'s summary, or the written parts of its entry for an issue. Send only what changes.')]
 class UpdateRunTool extends ProjectileTool
 {
+    protected const bool FOR_BUILDERS = true;
+
     public function __construct(
         private UpdateRun $updateRun,
         private UpdateRunEntry $updateEntry,
@@ -36,7 +38,7 @@ class UpdateRunTool extends ProjectileTool
 
     protected function reply(Input $input): string|array
     {
-        $run = $this->run($input->string('run'));
+        $run = $this->runToChange($input->string('run'));
         $parts = $input->only('deviations', 'noticed', 'deploy_notes', 'draft_copy');
 
         if ($parts !== [] && ! $input->has('issue')) {

@@ -66,7 +66,7 @@ it('saves the written parts', function () {
 
 it('saves the status, domain, ready flag and labels', function () {
     $domain = Domain::factory()->create();
-    $issue = Issue::factory()->for($domain->project)->create();
+    $issue = Issue::factory()->for($domain->project)->create(['description' => READY_DESCRIPTION]);
     $bug = $issue->account->labels()->where('name', 'Bug')->sole();
 
     Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
@@ -185,4 +185,15 @@ it('shows why it is left out of the run', function () {
     app(LeaveIssueOut::class)->handle($epic, 'CB-1', ['reason' => 'Needs a decision']);
 
     $this->actingAs($epic->account->owner)->get('/issues/CB-1')->assertSee('Left out of the run: Needs a decision');
+});
+
+it('says which headings are missing when an issue is marked ready', function () {
+    $issue = Issue::factory()->create(['description' => '## Context']);
+
+    Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->set('ready', true)
+        ->call('saveFacts')
+        ->assertSee('missing the headings “What should happen”, “Constraints”, “Done when”, “How to check”.');
+
+    expect($issue->fresh()->is_ready)->toBeFalse();
 });

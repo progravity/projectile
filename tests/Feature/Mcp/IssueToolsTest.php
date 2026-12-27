@@ -94,7 +94,7 @@ it('gets an issue, with its comments and runs only on request', function () {
         'agent_notes' => '- Careful', 'epic' => ['epic' => 'CB/booking', 'position' => 1],
     ])->not->toHaveKeys(['comments', 'runs'])
         ->and($full['comments'][0])->toMatchArray(['author' => 'My Claude', 'body' => 'A comment'])
-        ->and($full['runs'])->toBe([['run' => $run->public_id]]);
+        ->and($full['runs'])->toBe([['run' => $run->public_id, 'author' => 'My Claude · Fable 5.2']]);
 });
 
 it('creates an issue as the integration, in the backlog', function () {
@@ -114,7 +114,7 @@ it('creates an issue with everything set', function () {
     $domain = Domain::factory()->for($this->project)->create();
 
     callTool($this->integration, CreateIssueTool::class, [
-        'project' => 'CB', 'title' => 'Next', 'status' => 'todo', 'labels' => [$label->public_id], 'domain' => $domain->public_id,
+        'project' => 'CB', 'title' => 'Next', 'description' => READY_DESCRIPTION, 'status' => 'todo', 'labels' => [$label->public_id], 'domain' => $domain->public_id,
         'ready' => true, 'epic' => 'CB/booking', 'milestone' => $milestone->public_id, 'needs' => ['CB-1'],
     ])->assertOk();
 
@@ -238,7 +238,7 @@ it('refuses an agent note that is not one line', function (string $note) {
     $issue = Issue::factory()->for($this->project)->create();
 
     callTool($this->integration, AddAgentNoteTool::class, ['issue' => 'CB-1', 'note' => $note])
-        ->assertHasErrors(['The note must be one line. Use edit_text to add more to agent_notes.']);
+        ->assertHasErrors(['The note must be one line. Add each line in its own call.']);
 
     expect($issue->fresh()->agent_notes)->toBeNull();
 })->with(['two lines' => "One\nTwo", 'none' => ' ']);

@@ -6,6 +6,7 @@ use App\Enums\EpicHealth;
 use App\Enums\EpicStatus;
 use App\Enums\RunOutcome;
 use App\Enums\RunResult;
+use App\Models\Concerns\HasByline;
 use App\Models\Concerns\RecordsChanges;
 use Database\Factories\EpicFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,7 +16,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 
 /**
@@ -35,6 +35,7 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
  * @property string|null $branch
  * @property string|null $commit_message_form
  * @property int|null $time_cap_hours
+ * @property string|null $author_model
  * @property-read Account $account
  * @property-read Project $project
  * @property-read Run|null $latestRun
@@ -48,7 +49,15 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 class Epic extends Model
 {
     /** @use HasFactory<EpicFactory> */
-    use HasFactory, HasPublicId, RecordsChanges;
+    use HasByline, HasFactory, HasPublicId, RecordsChanges;
+
+    /**
+     * What to load before asking for the health and progress of several epics.
+     */
+    public const array PROGRESS = [
+        'runOrder.issue:id,status_id', 'runOrder.issue.status', 'runOrder.issue.latestRunEntry:id,issue_id,checks_passed',
+        'latestRun:id,epic_id,result,left_rows_waiting', 'latestRun.entries:id,run_id,outcome',
+    ];
 
     public function publicIdPrefix(): string
     {
@@ -177,14 +186,6 @@ class Epic extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
-    }
-
-    /**
-     * @return MorphTo<Model, $this>
-     */
-    public function author(): MorphTo
-    {
-        return $this->morphTo();
     }
 
     /**

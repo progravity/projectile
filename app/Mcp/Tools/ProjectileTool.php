@@ -7,6 +7,7 @@ use App\Mcp\Refusal;
 use App\Models\Account;
 use App\Models\Document;
 use App\Models\Epic;
+use App\Models\FollowUp;
 use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Project;
@@ -23,14 +24,23 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
+use ReflectionClass;
 
 /**
  * What every tool shares: it acts as the integration it was called through,
+ * does only what that integration's role allows,
  * finds records in that integration's account only, saves all of its changes
  * or none, and turns whatever an action refuses into a reply.
  */
 abstract class ProjectileTool extends Tool
 {
+    /**
+     * Whether a Builder may use the tool. One that only reads is open to every
+     * role, and any other is kept from a Builder unless it says otherwise.
+     */
+    protected const bool FOR_BUILDERS = false;
+
     /**
      * Where to find what an action would not accept.
      */
@@ -70,6 +80,10 @@ abstract class ProjectileTool extends Tool
         $this->integration = $integration;
 
         try {
+            if (! static::FOR_BUILDERS && ! $this->onlyReads()) {
+                $this->refuseBuilder("using {$this->name()}");
+            }
+
             $input = Input::check($request->all(), JsonSchema::object($this->schema(...))->toArray());
 
             $reply = DB::transaction(function () use ($input, $changes): string|array {
@@ -134,6 +148,43 @@ abstract class ProjectileTool extends Tool
     {
         return $this->account()->runs()->where('public_id', trim($publicId))->first()
             ?? throw new Refusal("There is no run {$publicId}. get_epic, and get_issue with runs, show the IDs of runs.");
+    }
+
+    /**
+     * A run to change. A Builder may change only its own.
+     */
+    protected function runToChange(string $publicId): Run
+    {
+        $run = $this->run($publicId);
+
+        if ($run->author?->is($this->integration) === true) {
+            app(CurrentAuthor::class)->workIn($run);
+        } else {
+            $this->refuseBuilder('changing a run another author started');
+        }
+
+        return $run;
+    }
+
+    protected function followUp(string $publicId): FollowUp
+    {
+        return $this->account()->followUps()->where('public_id', trim($publicId))->first()
+            ?? throw new Refusal("There is no follow-up {$publicId}. list_follow_ups shows their IDs.");
+    }
+
+    /**
+     * Turn down what a Builder may not do. Every other role may go on.
+     */
+    protected function refuseBuilder(string $doing): void
+    {
+        if ($this->integration->isBuilder()) {
+            throw new Refusal("Your role, {$this->integration->role->label()}, does not allow {$doing}. Ask the planner to do it.");
+        }
+    }
+
+    private function onlyReads(): bool
+    {
+        return (new ReflectionClass($this))->getAttributes(IsReadOnly::class) !== [];
     }
 
     protected function runEntry(Run $run, string $identifier): RunEntry

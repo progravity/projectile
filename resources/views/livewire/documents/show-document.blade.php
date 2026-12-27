@@ -18,10 +18,15 @@
         <div class="flex items-start gap-3">
             <div>
                 <flux:heading size="xl" level="1">{{ $document->title }}</flux:heading>
-                <x-author :author="$document->author" :at="$document->created_at" />
+                <x-author :of="$document" :at="$document->created_at" />
             </div>
             <flux:spacer />
             @can('contribute', $account)
+                @if ($document->is_featured)
+                    <flux:button size="sm" wire:click="feature(false)">{{ __('Stop featuring') }}</flux:button>
+                @elseif ($document->project)
+                    <flux:button size="sm" wire:click="feature(true)">{{ __('Feature') }}</flux:button>
+                @endif
                 <flux:button size="sm" wire:click="edit">{{ __('Edit document') }}</flux:button>
             @endcan
         </div>

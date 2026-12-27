@@ -12,9 +12,11 @@ use Laravel\Mcp\Server\Attributes\Title;
 
 #[Name('end_run')]
 #[Title('End run')]
-#[Description('End a run with its result. Nothing more can be started in it.')]
+#[Description('End a run with its result. Nothing more can be started in it. First write what to do next with write_pick_up_here.')]
 class EndRunTool extends ProjectileTool
 {
+    protected const bool FOR_BUILDERS = true;
+
     public function __construct(
         private EndRun $endRun,
     ) {}
@@ -31,7 +33,7 @@ class EndRunTool extends ProjectileTool
     protected function reply(Input $input): string|array
     {
         $run = $this->endRun->handle(
-            $this->run($input->string('run')),
+            $this->runToChange($input->string('run')),
             RunResult::from($input->string('result')),
             $input->only('summary'),
         );

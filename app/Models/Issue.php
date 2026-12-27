@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StatusKind;
+use App\Models\Concerns\HasByline;
 use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Database\Factories\IssueFactory;
@@ -16,7 +17,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -33,6 +33,7 @@ use LogicException;
  * @property int $status_id
  * @property int|null $domain_id
  * @property bool $is_ready
+ * @property string|null $author_model
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read Account $account
@@ -41,12 +42,13 @@ use LogicException;
  * @property-read Domain|null $domain
  * @property-read EpicIssue|null $epicIssue
  * @property-read RunEntry|null $latestRunEntry
+ * @property-read FollowUp|null $madeFromFollowUp
  */
 #[Fillable(['title', 'description', 'agent_notes', 'is_ready'])]
 class Issue extends Model
 {
     /** @use HasFactory<IssueFactory> */
-    use HasFactory, RecordsChanges;
+    use HasByline, HasFactory, RecordsChanges;
 
     protected static function booted(): void
     {
@@ -131,6 +133,31 @@ class Issue extends Model
             ->whereHas('project', fn (Builder $project) => $project->where('prefix', $parts[1]));
     }
 
+    /**
+     * Limit the query to issues that wait on a person: those in review, those
+     * labeled Manual that are not over, and those labeled Found still in the
+     * backlog.
+     *
+     * @param  Builder<Issue>  $query
+     */
+    #[Scope]
+    protected function waitingOnYou(Builder $query): void
+    {
+        $query->where(fn (Builder $issues) => $issues
+            ->whereRelation('status', 'kind', StatusKind::InReview)
+            ->orWhere(fn (Builder $manual) => $manual
+                ->whereRelation('labels', 'name', Label::MANUAL)
+                ->whereHas('status', fn (Builder $status) => $status->whereNotIn('kind', [StatusKind::Done, StatusKind::Canceled])))
+            ->orWhere(fn (Builder $found) => $found
+                ->whereRelation('labels', 'name', Label::FOUND)
+                ->whereRelation('status', 'kind', StatusKind::Backlog)));
+    }
+
+    public function hasLabel(string $name): bool
+    {
+        return $this->labels->contains('name', $name);
+    }
+
     protected function describeCreation(): string
     {
         return __('created the issue');
@@ -188,14 +215,6 @@ class Issue extends Model
     }
 
     /**
-     * @return MorphTo<Model, $this>
-     */
-    public function author(): MorphTo
-    {
-        return $this->morphTo();
-    }
-
-    /**
      * @return BelongsToMany<Label, $this>
      */
     public function labels(): BelongsToMany
@@ -239,6 +258,16 @@ class Issue extends Model
     public function runEntries(): HasMany
     {
         return $this->hasMany(RunEntry::class)->orderByDesc('id');
+    }
+
+    /**
+     * The follow-up that was turned into it, if one was.
+     *
+     * @return HasOne<FollowUp, $this>
+     */
+    public function madeFromFollowUp(): HasOne
+    {
+        return $this->hasOne(FollowUp::class, 'became_issue_id');
     }
 
     /**

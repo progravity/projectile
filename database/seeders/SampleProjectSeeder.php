@@ -78,7 +78,7 @@ class SampleProjectSeeder extends Seeder
 
         $form = $createIssue->handle($project, $owner, [
             'title' => 'Add a contact form',
-            'description' => "## Outcome\n\nA visitor can send a message.\n\n```php\nMail::to(\$owner)->send(\$message);\n```",
+            'description' => "## Context\n\nVisitors have no way to write.\n\n## What should happen\n\nA visitor can send a message.\n\n```php\nMail::to(\$owner)->send(\$message);\n```\n\n## Constraints\n\nThree fields at most.\n\n## Done when\n\nThe owner gets the message.\n\n## How to check\n\nSend one.",
             'agent_notes' => '- The home page layout has a slot for this.',
         ]);
         $changeStatus->handle($form, StatusKind::Todo);

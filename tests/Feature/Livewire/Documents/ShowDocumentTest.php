@@ -2,6 +2,7 @@
 
 use App\Livewire\Documents\ShowDocument;
 use App\Models\Document;
+use App\Models\Project;
 use App\Models\User;
 use JamesGifford\Auth\SystemRole;
 use Livewire\Livewire;
@@ -53,4 +54,27 @@ it('refuses a change by a viewer', function () {
         ->assertForbidden();
 
     expect($document->fresh()->title)->toBe('Same');
+});
+
+it('features a document on its project\'s home page, and stops', function () {
+    $project = Project::factory()->create();
+    $document = Document::factory()->for($project->account)->for($project)->create();
+    $page = Livewire::actingAs($project->account->owner)->test(ShowDocument::class, ['documentId' => $document->public_id]);
+
+    $page->call('feature', true)->assertSee('Stop featuring');
+    expect($document->fresh()->is_featured)->toBeTrue();
+
+    $page->call('feature', false);
+    expect($document->fresh()->is_featured)->toBeFalse();
+});
+
+it('refuses a viewer who would feature a document', function () {
+    $project = Project::factory()->create();
+    $document = Document::factory()->for($project->account)->for($project)->create();
+    $viewer = User::factory()->memberOf($project->account, SystemRole::VIEWER)->create();
+
+    Livewire::actingAs($viewer)->test(ShowDocument::class, ['documentId' => $document->public_id])
+        ->call('feature', true)->assertForbidden();
+
+    expect($document->fresh()->is_featured)->toBeFalse();
 });

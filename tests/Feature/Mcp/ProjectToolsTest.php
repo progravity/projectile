@@ -1,18 +1,24 @@
 <?php
 
+use App\Actions\PickUp\WritePickUp;
+use App\Enums\EpicStatus;
 use App\Enums\StatusKind;
 use App\Mcp\Tools\CreateProjectTool;
 use App\Mcp\Tools\GetAccountTool;
 use App\Mcp\Tools\GetProjectTool;
+use App\Mcp\Tools\GetWaitingOnYouTool;
 use App\Mcp\Tools\ListProjectsTool;
 use App\Mcp\Tools\UpdateProjectTool;
+use App\Mcp\Tools\WritePickUpHereTool;
 use App\Models\Document;
 use App\Models\Domain;
 use App\Models\Epic;
+use App\Models\FollowUp;
 use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Label;
 use App\Models\Project;
+use App\Models\Run;
 
 beforeEach(function () {
     $this->integration = Integration::factory()->create(['name' => 'My Claude']);
@@ -33,7 +39,7 @@ it('lists projects without their descriptions', function () {
     Project::factory()->for($this->account)->create(['name' => 'CodeBearing', 'prefix' => 'CB', 'description' => 'Long']);
 
     expect(readTool($this->integration, ListProjectsTool::class))
-        ->toBe(['projects' => [['prefix' => 'CB', 'name' => 'CodeBearing']]]);
+        ->toBe(['projects' => [['prefix' => 'CB', 'name' => 'CodeBearing', 'waiting_on_you' => 0]]]);
 });
 
 it('gets a project with its domains, epics and documents', function () {
@@ -104,4 +110,36 @@ it('refuses what a project cannot take', function (array $arguments, string $mes
 
 it('refuses to read a project there is not', function () {
     callTool($this->integration, GetProjectTool::class, ['project' => 'XX'])->assertHasErrors(['There is no project XX.']);
+});
+
+it('lists each project\'s first step that is not done, and how much is waiting', function () {
+    $project = Project::factory()->for($this->account)->create(['prefix' => 'CB']);
+    app(WritePickUp::class)->handle($project, $this->account->owner, ['steps' => [['text' => 'Pull', 'is_done' => true], ['text' => 'Try it']]]);
+    FollowUp::factory()->for($project)->create();
+
+    expect(readTool($this->integration, ListProjectsTool::class)['projects'][0])->toMatchArray(['next_step' => 'Try it', 'waiting_on_you' => 1]);
+});
+
+it('gets what is next up, each epic\'s health and progress, and the latest run', function () {
+    $project = Project::factory()->for($this->account)->create(['prefix' => 'CB']);
+    $epic = Epic::factory()->for($project)->withIssues(2)->create(['name' => 'Booking', 'status' => EpicStatus::InProgress]);
+    [$first, $second] = $project->issues()->orderBy('number')->get();
+    $first->status()->associate($this->account->statuses()->where('kind', StatusKind::Done)->sole())->save();
+    $second->update(['is_ready' => false]);
+    $run = Run::factory()->for($epic)->create();
+
+    $reply = readTool($this->integration, GetProjectTool::class, ['project' => 'CB']);
+
+    expect($reply['next_up'])->toBe([[
+        'issue' => 'CB-2', 'title' => $second->title, 'epic' => 'CB/booking', 'cannot_start' => 'CB-2 is not marked ready for Claude Code',
+    ]])
+        ->and($reply['epics'][0])->toMatchArray(['health' => 'on_track', 'progress' => '1 of 2'])
+        ->and($reply['latest_run'])->toBe($run->public_id);
+});
+
+it('says when nothing waits, and refuses a Pick up here with no steps', function () {
+    Project::factory()->for($this->account)->create(['prefix' => 'CB']);
+
+    callTool($this->integration, GetWaitingOnYouTool::class, ['project' => 'CB'])->assertOk()->assertSee('Nothing in CB is waiting.');
+    callTool($this->integration, WritePickUpHereTool::class, ['project' => 'CB', 'steps' => []])->assertHasErrors(['Give at least one step.']);
 });

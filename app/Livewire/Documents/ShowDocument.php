@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Documents;
 
+use App\Actions\Documents\FeatureDocument;
 use App\Actions\Documents\UpdateDocument;
 use App\Livewire\Concerns\ActsInAccount;
 use App\Models\Document;
@@ -44,6 +45,11 @@ class ShowDocument extends Component
         $this->change(fn () => $updateDocument->handle($this->document(), $this->documentForm), 'documentForm');
 
         $this->editing = false;
+    }
+
+    public function feature(bool $featured, FeatureDocument $featureDocument): void
+    {
+        $this->change(fn () => $featureDocument->handle($this->document(), $featured));
     }
 
     public function render(): View

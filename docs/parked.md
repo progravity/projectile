@@ -6,8 +6,8 @@ Things set aside, to decide or do later.
   owner leaves, then put it back.
 - The GitHub test workflow runs on SQLite while local runs on MySQL.
 - Fortify's unused passkey delete route takes an integer ID.
-- Labels can be added but not renamed or deleted. Later code will look for the
-  Found label, so decide which labels are protected first.
+- Labels can be added but not renamed or deleted. The app finds the Found and
+  Manual labels by name, so protect those two before allowing either.
 - Comments cannot be edited or deleted.
 - Projects and documents cannot be deleted, and a document cannot move between
   a project and the account.
@@ -17,7 +17,8 @@ Things set aside, to decide or do later.
   not checked, though a row still waits on its own needs.
 - A canceled issue never counts as finished, so a row that needs one waits
   until the need is removed.
-- A run that dies stays Running until something ends it.
+- A run that dies stays Running until its own integration writes Pick up here
+  and ends it. There is no button for a user to end one.
 - Rows in the run order are reordered by dragging only, so not by keyboard.
 - An integration cannot be deleted, and one connection of an integration
   cannot be disconnected by itself. Switch the integration off instead.
@@ -27,3 +28,10 @@ Things set aside, to decide or do later.
 - A changed long text is recorded as changed, without what it said before.
 - An app can register itself without signing in, as Claude requires. Apps that
   never connect are not cleaned up.
+- An issue marked ready stays ready when its description later loses a required
+  heading. Only marking it ready checks.
+- The check for headings does not look for text under them.
+- When an integration has several runs going and no fixed model, what it writes
+  outside a run's own tools takes the model of the run it started last.
+- A follow-up's text cannot be changed, and a closed one cannot be opened again.
+- Featured documents are listed by title, not in an order of your choosing.

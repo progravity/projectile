@@ -5,6 +5,8 @@
             <flux:navlist.item :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
             <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
             <flux:navlist.item :href="route('statuses-and-labels.edit')" wire:navigate>{{ __('Statuses and labels') }}</flux:navlist.item>
+            <flux:navlist.item :href="route('issue-template.edit')" wire:navigate>{{ __('Issue template') }}</flux:navlist.item>
+            <flux:navlist.item :href="route('workflow-facts.edit')" wire:navigate>{{ __('Workflow facts') }}</flux:navlist.item>
             <flux:navlist.item :href="route('integrations.edit')" wire:navigate>{{ __('Integrations') }}</flux:navlist.item>
         </flux:navlist>
     </div>

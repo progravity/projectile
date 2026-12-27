@@ -4,134 +4,99 @@ namespace App\Livewire\Projects;
 
 use App\Actions\Documents\CreateDocument;
 use App\Actions\Epics\CreateEpic;
-use App\Actions\Issues\CreateIssue;
-use App\Actions\Projects\AddDomain;
-use App\Actions\Projects\RemoveDomain;
-use App\Actions\Projects\RenameDomain;
-use App\Actions\Projects\UpdateProject;
-use App\Livewire\Concerns\ActsInAccount;
-use App\Models\Issue;
-use App\Models\Project;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use App\Actions\FollowUps\CloseFollowUp;
+use App\Actions\FollowUps\TurnFollowUpIntoIssue;
+use App\Actions\PickUp\TickPickUpStep;
+use App\Actions\PickUp\WritePickUp;
+use App\Livewire\Concerns\ActsInProject;
+use App\Models\Epic;
+use App\Models\FollowUp;
+use App\Models\PickUpStep;
+use App\Support\WaitingOnYou;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
-use Livewire\Attributes\Locked;
-use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
+/**
+ * A project's home page: what to do next, and what waits on a person.
+ */
 class ShowProject extends Component
 {
-    use ActsInAccount;
-    use WithPagination;
+    use ActsInProject;
 
-    #[Locked]
-    public string $prefix = '';
+    public bool $editingPickUp = false;
 
-    #[Url]
-    public string $status = '';
-
-    #[Url]
-    public string $label = '';
-
-    #[Url]
-    public string $domain = '';
-
-    /** Empty for every issue, or "yes" or "no". */
-    #[Url]
-    public string $ready = '';
-
-    public bool $editing = false;
-
-    /** @var array<string, mixed> */
-    public array $projectForm = ['name' => '', 'prefix' => '', 'description' => ''];
-
-    /** @var array<string, mixed> */
-    public array $domainForm = ['name' => ''];
-
-    /** @var array<string, mixed> Domain names being edited, by public ID. */
-    public array $domainNames = [];
+    /** @var array<array-key, mixed> The steps being edited, in order. */
+    public array $steps = [];
 
     /** @var array<string, mixed> */
     public array $epicForm = ['name' => '', 'summary' => ''];
 
     /** @var array<string, mixed> */
-    public array $issueForm = ['title' => '', 'description' => ''];
-
-    /** @var array<string, mixed> */
     public array $documentForm = ['title' => ''];
 
-    public function mount(string $prefix): void
+    public function editPickUp(): void
     {
-        $this->prefix = Str::upper($prefix);
-        $this->project();
-    }
+        $this->steps = $this->project()->pickUpSteps
+            ->map(fn (PickUpStep $step): array => $step->only(['text', 'command', 'is_done']))->all();
 
-    public function updated(string $property): void
-    {
-        if (in_array($property, ['status', 'label', 'domain', 'ready'], true)) {
-            $this->resetPage();
+        if ($this->steps === []) {
+            $this->addStep();
         }
+
+        $this->editingPickUp = true;
     }
 
-    public function edit(): void
-    {
-        $project = $this->project();
-
-        $this->projectForm = $project->only(['name', 'prefix', 'description']);
-        $this->domainNames = $project->domains->pluck('name', 'public_id')->all();
-        $this->editing = true;
-    }
-
-    public function cancelEdit(): void
+    public function cancelPickUp(): void
     {
         $this->resetErrorBag();
-        $this->editing = false;
+        $this->editingPickUp = false;
     }
 
-    public function save(UpdateProject $updateProject): void
+    public function addStep(): void
     {
-        $project = $this->change(
-            fn () => $updateProject->handle($this->project(), $this->projectForm),
-            'projectForm',
-        );
+        $this->steps[] = ['text' => '', 'command' => '', 'is_done' => false];
+    }
 
-        $this->editing = false;
+    public function removeStep(int $place): void
+    {
+        unset($this->steps[$place]);
+        $this->steps = array_values($this->steps);
+    }
 
-        if ($project->prefix !== $this->prefix) {
-            $this->redirectRoute('projects.show', $project->prefix, navigate: true);
+    /**
+     * Move a step one place up.
+     */
+    public function raiseStep(int $place): void
+    {
+        if (isset($this->steps[$place], $this->steps[$place - 1])) {
+            [$this->steps[$place - 1], $this->steps[$place]] = [$this->steps[$place], $this->steps[$place - 1]];
         }
     }
 
-    public function addDomain(AddDomain $addDomain): void
+    public function savePickUp(WritePickUp $writePickUp): void
     {
-        $domain = $this->change(
-            fn () => $addDomain->handle($this->project(), $this->domainForm),
-            'domainForm',
-        );
-
-        $this->domainNames[$domain->public_id] = $domain->name;
-        $this->reset('domainForm');
+        $this->change(fn () => $writePickUp->handle($this->project(), $this->user(), ['steps' => $this->steps]));
+        $this->editingPickUp = false;
     }
 
-    public function renameDomain(string $domainId, RenameDomain $renameDomain): void
+    public function tickStep(string $stepId, bool $done, TickPickUpStep $tickStep): void
     {
-        $domain = $this->project()->domains()->where('public_id', $domainId)->firstOrFail();
+        $step = $this->project()->pickUpSteps()->where('public_id', $stepId)->firstOrFail();
 
-        $this->change(
-            fn () => $renameDomain->handle($domain, ['name' => $this->domainNames[$domainId] ?? null]),
-            "domainNames.{$domainId}",
-        );
+        $this->change(fn () => $tickStep->handle($step, $done));
     }
 
-    public function removeDomain(string $domainId, RemoveDomain $removeDomain): void
+    public function closeFollowUp(string $followUpId, CloseFollowUp $closeFollowUp): void
     {
-        $domain = $this->project()->domains()->where('public_id', $domainId)->firstOrFail();
+        $this->change(fn () => $closeFollowUp->handle($this->followUp($followUpId)));
+    }
 
-        $this->change(fn () => $removeDomain->handle($domain));
+    public function turnIntoIssue(string $followUpId, TurnFollowUpIntoIssue $turnIntoIssue): void
+    {
+        $issue = $this->change(fn () => $turnIntoIssue->handle($this->followUp($followUpId), $this->user()));
 
-        unset($this->domainNames[$domainId]);
+        Flux::toast(variant: 'success', text: __('Created :issue from the follow-up.', ['issue' => $issue->identifier()]));
     }
 
     public function createEpic(CreateEpic $createEpic): void
@@ -142,16 +107,6 @@ class ShowProject extends Component
         );
 
         $this->redirectRoute('epics.show', $epic, navigate: true);
-    }
-
-    public function createIssue(CreateIssue $createIssue): void
-    {
-        $issue = $this->change(
-            fn () => $createIssue->handle($this->project(), $this->user(), $this->issueForm),
-            'issueForm',
-        );
-
-        $this->redirectRoute('issues.show', $issue->identifier(), navigate: true);
     }
 
     public function createDocument(CreateDocument $createDocument): void
@@ -166,50 +121,27 @@ class ShowProject extends Component
 
     public function render(): View
     {
-        $account = $this->account();
-        $project = $this->project();
+        $project = $this->project()->load(['account', 'domains', 'pickUpList.author', 'pickUpSteps']);
+        $documents = $project->documents()->select(['id', 'public_id', 'title', 'is_featured'])
+            ->orderBy('title')->orderBy('id')->get();
 
         return view('livewire.projects.show-project', [
-            'account' => $account,
+            'account' => $this->account(),
             'project' => $project,
-            'domains' => $project->domains,
+            'nextUp' => $project->nextUp(),
+            'waiting' => WaitingOnYou::in($project),
             'epics' => $project->epics()
                 ->select(['id', 'public_id', 'project_id', 'name', 'summary', 'status'])
-                ->with([
-                    'runOrder.issue:id,status_id', 'runOrder.issue.status',
-                    'runOrder.issue.latestRunEntry:id,issue_id,checks_passed',
-                    'latestRun:id,epic_id,result,left_rows_waiting', 'latestRun.entries:id,run_id,outcome',
-                ])
+                ->with(Epic::PROGRESS)
                 ->orderByDesc('id')->get(),
-            'documents' => $project->documents()->select(['id', 'public_id', 'title'])
-                ->orderBy('title')->orderBy('id')->get(),
-            'statuses' => $account->statuses,
-            'labels' => $account->labels,
-            'issues' => $this->issues($project),
+            'latestRun' => $project->runs()->with(['author', 'epic', 'issue.project', 'entries'])->latest('id')->first(),
+            'documents' => $documents,
+            'featured' => $documents->where('is_featured', true),
         ])->title($project->name);
     }
 
-    private function project(): Project
+    private function followUp(string $followUpId): FollowUp
     {
-        return $this->account()->projects()->where('prefix', $this->prefix)->firstOrFail();
-    }
-
-    /**
-     * @return LengthAwarePaginator<int, Issue>
-     */
-    private function issues(Project $project): LengthAwarePaginator
-    {
-        return $project->issues()
-            ->select(['id', 'project_id', 'number', 'title', 'status_id', 'domain_id', 'is_ready'])
-            ->with(['project:id,prefix', 'status', 'domain', 'labels'])
-            ->when($this->status !== '', fn (Builder $issues) => $issues
-                ->whereHas('status', fn (Builder $status) => $status->where('kind', $this->status)))
-            ->when($this->label !== '', fn (Builder $issues) => $issues
-                ->whereHas('labels', fn (Builder $label) => $label->where('public_id', $this->label)))
-            ->when($this->domain !== '', fn (Builder $issues) => $issues
-                ->whereHas('domain', fn (Builder $domain) => $domain->where('public_id', $this->domain)))
-            ->when($this->ready !== '', fn (Builder $issues) => $issues->where('is_ready', $this->ready === 'yes'))
-            ->orderByDesc('number')
-            ->paginate(50);
+        return $this->project()->followUps()->where('public_id', $followUpId)->firstOrFail();
     }
 }

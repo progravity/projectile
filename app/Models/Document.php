@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasByline;
 use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Database\Factories\DocumentFactory;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 
 /**
@@ -21,6 +21,8 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
  * @property int|null $project_id
  * @property string $title
  * @property string|null $body
+ * @property bool $is_featured Shown on its project's home page.
+ * @property string|null $author_model
  * @property CarbonImmutable $updated_at
  * @property-read Project|null $project
  */
@@ -28,11 +30,19 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 class Document extends Model
 {
     /** @use HasFactory<DocumentFactory> */
-    use HasFactory, HasPublicId, RecordsChanges;
+    use HasByline, HasFactory, HasPublicId, RecordsChanges;
 
     public function publicIdPrefix(): string
     {
         return 'doc';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['is_featured' => 'boolean'];
     }
 
     protected function describeCreation(): string
@@ -42,7 +52,11 @@ class Document extends Model
 
     protected function describeChange(string $field, mixed $old, mixed $new): string
     {
-        return $field === 'title' ? $this->describeFromTo($field, $old, $new) : __('changed the :field', ['field' => $field]);
+        return match ($field) {
+            'title' => $this->describeFromTo($field, $old, $new),
+            'is_featured' => $new ? __('featured it on the project’s home page') : __('took it off the project’s home page'),
+            default => __('changed the :field', ['field' => $field]),
+        };
     }
 
     /**
@@ -59,13 +73,5 @@ class Document extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
-    }
-
-    /**
-     * @return MorphTo<Model, $this>
-     */
-    public function author(): MorphTo
-    {
-        return $this->morphTo();
     }
 }

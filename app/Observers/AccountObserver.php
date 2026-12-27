@@ -10,7 +10,7 @@ class AccountObserver
     public function __construct(private AddAccountDefaults $addAccountDefaults) {}
 
     /**
-     * Give a new account its statuses and labels, in the same transaction.
+     * Give a new account its statuses, labels and issue template, in the same transaction.
      */
     public function created(Account $account): void
     {

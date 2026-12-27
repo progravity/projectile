@@ -2,16 +2,11 @@
 
 namespace App\Mcp\Tools;
 
-use App\Contracts\Author;
+use App\Models\FollowUp;
 use App\Models\RunEntry;
 
 trait DescribesRecords
 {
-    protected function nameOf(mixed $author): ?string
-    {
-        return $author instanceof Author ? $author->authorName() : null;
-    }
-
     /**
      * @return array<string, mixed>
      */
@@ -22,6 +17,20 @@ trait DescribesRecords
             ...$entry->only([
                 'commit', 'checks_passed', 'question', 'note', 'deviations', 'noticed', 'deploy_notes', 'draft_copy',
             ]),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function followUpFacts(FollowUp $followUp): array
+    {
+        return [
+            'id' => $followUp->public_id,
+            'text' => $followUp->text,
+            'author' => $followUp->byline(),
+            'run' => $followUp->run?->public_id,
+            'issue' => $followUp->issue?->identifier(),
         ];
     }
 }

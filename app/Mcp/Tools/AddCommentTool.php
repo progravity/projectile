@@ -14,6 +14,8 @@ use Laravel\Mcp\Server\Attributes\Title;
 #[Description('Add a comment to an issue.')]
 class AddCommentTool extends ProjectileTool
 {
+    protected const bool FOR_BUILDERS = true;
+
     public function __construct(
         private AddComment $addComment,
     ) {}

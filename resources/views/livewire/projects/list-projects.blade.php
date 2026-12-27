@@ -7,11 +7,17 @@
         @else
             <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($projects as $project)
-                    <li wire:key="project-{{ $project->prefix }}" class="flex items-center gap-3 py-2">
+                    <li wire:key="project-{{ $project->prefix }}" class="flex items-start gap-3 py-3">
                         <flux:badge size="sm">{{ $project->prefix }}</flux:badge>
-                        <flux:link :href="route('projects.show', $project->prefix)" wire:navigate>{{ $project->name }}</flux:link>
-                        <flux:spacer />
-                        <flux:text size="sm">{{ trans_choice(':count issue|:count issues', $project->issues_count) }}</flux:text>
+                        <div class="min-w-0 flex-1">
+                            <flux:link :href="route('projects.show', $project->prefix)" wire:navigate>{{ $project->name }}</flux:link>
+                            <flux:text size="sm" class="break-words">{{ $project->nextStep ? __('Next: :step', ['step' => $project->nextStep->text]) : __('No next step.') }}</flux:text>
+                        </div>
+                        @if ($waiting[$project->id] ?? 0)
+                            <flux:badge size="sm" color="amber" class="shrink-0">{{ __(':count waiting on you', ['count' => $waiting[$project->id]]) }}</flux:badge>
+                        @else
+                            <flux:text size="sm" class="shrink-0">{{ __('Nothing waiting') }}</flux:text>
+                        @endif
                     </li>
                 @endforeach
             </ul>

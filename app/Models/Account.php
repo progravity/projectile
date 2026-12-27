@@ -14,6 +14,10 @@ use JamesGifford\Auth\Models\Account as BaseAccount;
  * Published Account model. Extends the package base model; edit
  * the fillable fields and public ID prefix here. Relationships, soft deletes,
  * events, and other behavior are inherited from the base model.
+ *
+ * @property string|null $issue_template The starting text of a new issue.
+ * @property list<string>|null $issue_headings The headings an issue needs before it can be marked ready.
+ * @property array<string, string>|null $workflow_facts
  */
 #[Fillable(['name', 'owner_id'])]
 #[ObservedBy(AccountObserver::class)]
@@ -22,6 +26,14 @@ class Account extends BaseAccount
     public function publicIdPrefix(): string
     {
         return 'account';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['issue_headings' => 'array', 'workflow_facts' => 'array'];
     }
 
     /**
@@ -90,5 +102,13 @@ class Account extends BaseAccount
     public function integrations(): HasMany
     {
         return $this->hasMany(Integration::class);
+    }
+
+    /**
+     * @return HasMany<FollowUp, $this>
+     */
+    public function followUps(): HasMany
+    {
+        return $this->hasMany(FollowUp::class);
     }
 }
