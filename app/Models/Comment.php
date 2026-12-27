@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $account_id
+ * @property string|null $imported_from Where it was imported from, if it was.
  * @property int $issue_id
  * @property string $body
  * @property string|null $author_model

@@ -45,3 +45,8 @@ Things set aside, to decide or do later.
 - Timestamps written before the connection's time zone was set to UTC were not
   converted. Where MySQL's own time zone is not UTC, they read off by the
   difference.
+- linear:import runs once per team. It never updates or adds to a project that
+  is already there, whatever has changed in Linear since. Once Linear is closed,
+  the command can go; the imported_from columns say where each thing came from.
+- It does not copy priorities, estimates, assignees, due dates, sub-issues, links
+  to pull requests, or who wrote what in Linear.

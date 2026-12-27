@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use JamesGifford\Auth\PublicId\PublicId;
 
-const RULES_MIGRATIONS = 6;
+const FIRST_RULES_MIGRATION = '2026_12_29_100000_check_rows_before_adding_database_rules';
 
 /**
  * An epic of two issues, one with a label and a need, in the database as it
@@ -27,7 +27,8 @@ function epicBeforeRules(): Epic
     $epic->account->owner->passkeys()->create(['name' => 'Phone', 'credential_id' => 'abc', 'credential' => []]);
 
     DB::commit();
-    Artisan::call('migrate:rollback', ['--step' => RULES_MIGRATIONS]);
+    $since = DB::table('migrations')->where('migration', '>=', FIRST_RULES_MIGRATION)->count();
+    Artisan::call('migrate:rollback', ['--step' => $since]);
 
     return $epic;
 }

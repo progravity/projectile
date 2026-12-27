@@ -18,6 +18,7 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
  * @property int $id
  * @property string $public_id
  * @property int $account_id
+ * @property string|null $imported_from Where it was imported from, if it was.
  * @property int|null $project_id
  * @property string $title
  * @property string|null $body

@@ -28,6 +28,7 @@ use LogicException;
  * @property int $id
  * @property string $public_id
  * @property int $account_id
+ * @property string|null $imported_from Where it was imported from, if it was.
  * @property int $project_id
  * @property int $number
  * @property string $title

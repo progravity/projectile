@@ -1,7 +1,7 @@
 # Database schema
 
 Every table, from the live local database (MySQL 8.4) after the migration
-`2026_12_29_100005`. A fresh database built from the migrations is identical.
+`2026_12_30_100000`. A fresh database built from the migrations is identical.
 
 - Every `id` is an internal key and is never shown. A `public_id` is a prefix,
   an underscore, 18 random characters and 2 check characters.
@@ -19,6 +19,8 @@ Every table, from the live local database (MySQL 8.4) after the migration
   database takes, compared exactly. A new value needs a migration that changes
   the check. On SQLite the checks are triggers, which are lost when Laravel
   rebuilds the table to change it: a migration that does so must add them again.
+- `imported_from` names what `linear:import` made a row from. One account has only
+  one copy of each thing. A row made in the app has none.
 - The connection’s time zone is UTC, so a `timestamp` holds the time the app wrote.
 
 ## How the tables relate
@@ -96,9 +98,10 @@ An app or product. Known by its prefix, or by its public ID.
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
 | `workflow_facts` | json | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
-- Unique: (`account_id`, `prefix`); (`id`, `account_id`); `public_id`
+- Unique: (`account_id`, `prefix`); (`id`, `account_id`); (`imported_from`, `account_id`); `public_id`
 
 ### domains
 
@@ -113,9 +116,10 @@ A part of a project that an issue can belong to.
 | `name` | varchar(50) | no |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
-- Unique: (`id`, `account_id`); (`project_id`, `name`); `public_id`
+- Unique: (`id`, `account_id`); (`imported_from`, `account_id`); (`project_id`, `name`); `public_id`
 - Indexes: `account_id`; (`project_id`, `account_id`)
 
 ### statuses
@@ -148,9 +152,10 @@ An account’s issue labels, some of them in a group that allows one per issue.
 | `group` | varchar(50) | yes |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
-- Unique: (`account_id`, `name`); (`id`, `account_id`); `public_id`
+- Unique: (`account_id`, `name`); (`id`, `account_id`); (`imported_from`, `account_id`); `public_id`
 
 ### issues
 
@@ -175,9 +180,10 @@ or by its public ID.
 | `author_model` | varchar(100) | yes |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
-- Unique: (`id`, `account_id`); (`project_id`, `number`); `public_id`
+- Unique: (`id`, `account_id`); (`imported_from`, `account_id`); (`project_id`, `number`); `public_id`
 - Indexes: `account_id`; (`author_type`, `author_id`); (`domain_id`, `account_id`); (`project_id`, `account_id`); (`status_id`, `account_id`)
 
 ### issue_label
@@ -222,8 +228,10 @@ A comment on an issue.
 | `body` | longtext | no |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
+- Unique: (`imported_from`, `account_id`)
 - Indexes: `account_id`; (`author_type`, `author_id`); (`issue_id`, `account_id`)
 
 ### documents
@@ -244,9 +252,10 @@ A Markdown page of a project, or of the whole account when it has no project.
 | `is_featured` | boolean, default false | no |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
-- Unique: `public_id`
+- Unique: (`imported_from`, `account_id`); `public_id`
 - Indexes: `account_id`; (`author_type`, `author_id`); (`project_id`, `account_id`)
 
 ### epics
@@ -276,9 +285,10 @@ Several issues with one outcome, and the settings for running them.
 | `time_cap_hours` | smallint unsigned | yes |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
-- Unique: (`id`, `account_id`); (`project_id`, `slug`); `public_id`
+- Unique: (`id`, `account_id`); (`imported_from`, `account_id`); (`project_id`, `slug`); `public_id`
 - Indexes: `account_id`; (`author_type`, `author_id`); (`project_id`, `account_id`)
 - Checks: `status` is `planned`, `in_progress`, `completed` or `canceled`
 
@@ -295,9 +305,10 @@ A named part of an epic.
 | `name` | varchar(100) | no |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
 
 - Primary key: `id`
-- Unique: (`epic_id`, `name`); (`id`, `account_id`); `public_id`
+- Unique: (`epic_id`, `name`); (`id`, `account_id`); (`imported_from`, `account_id`); `public_id`
 - Indexes: `account_id`; (`epic_id`, `account_id`)
 
 ### epic_issues
