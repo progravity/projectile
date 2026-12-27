@@ -150,6 +150,26 @@ it('changes only what it is given, and says what changed', function () {
     expect($issue->fresh())->description->toBe('Kept')->needs->pluck('number')->all()->toBe([2]);
 });
 
+it('adds and removes single labels and needs, and keeps the others', function () {
+    [$kept, $bug, $feature] = Label::factory()->count(3)->for($this->account)->sequence(
+        ['name' => 'Kept'], ['name' => 'Bug!', 'group' => 'Kind'], ['name' => 'Feature!', 'group' => 'Kind'],
+    )->create();
+    $issue = Issue::factory()->count(4)->for($this->project)->create()->last();
+    $issue->labels()->attach([$kept->id, $bug->id]);
+    app(AddIssueNeed::class)->handle($issue, 'CB-1');
+    app(AddIssueNeed::class)->handle($issue, 'CB-2');
+
+    callTool($this->integration, UpdateIssueTool::class, [
+        'issue' => 'CB-4', 'add_labels' => [$feature->public_id], 'add_needs' => ['cb-3'], 'remove_needs' => ['cb-1'],
+    ])->assertOk()->assertSee('CB-4: added the label “Feature!”; removed the label “Bug!”; removed the need for CB-1; added a need for CB-3.');
+    callTool($this->integration, UpdateIssueTool::class, ['issue' => 'CB-4', 'remove_labels' => [$feature->public_id]])
+        ->assertOk()->assertSee('CB-4: removed the label “Feature!”.');
+
+    expect($issue->fresh())
+        ->labels->modelKeys()->toBe([$kept->id])
+        ->needs->pluck('number')->all()->toEqualCanonicalizing([2, 3]);
+});
+
 it('says when nothing changed', function () {
     Issue::factory()->for($this->project)->create(['title' => 'Same']);
 
@@ -192,6 +212,11 @@ it('refuses what an issue cannot take, and changes none of it', function (array 
 })->with([
     'an issue there is not' => [['issue' => 'CB-9'], 'There is no issue CB-9. Name an issue like CB-24, or find it with list_issues.'],
     'a need that goes in a circle' => [['needs' => ['CB-1']], 'CB-1 already needs CB-2'],
+    'an added need that goes in a circle' => [['add_needs' => ['CB-1']], 'CB-1 already needs CB-2'],
+    'a need to remove that there is not' => [['remove_needs' => ['CB-9']], 'There is no issue CB-9.'],
+    'a label to remove that there is not' => [['remove_labels' => ['label_x']], 'Choose from the account\'s labels. get_account lists the labels.'],
+    'all labels and single ones' => [['labels' => [], 'add_labels' => []], 'Send labels to replace all of them, or add_labels and remove_labels to change some, not both.'],
+    'all needs and single ones' => [['needs' => [], 'remove_needs' => []], 'Send needs to replace all of them, or add_needs and remove_needs to change some, not both.'],
     'a milestone without an epic' => [['milestone' => 'mile_x'], 'CB-2 is in no epic, so it has no milestone. Give the epic too.'],
     'a domain there is not' => [['domain' => 'domain_x'], 'Choose one of the project\'s domains. get_project lists the domains.'],
 ]);

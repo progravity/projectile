@@ -158,10 +158,12 @@ return [
     | by removing them from this array. You're free to only remove some of
     | these features, or you can even remove all of these if you need to.
     |
+    | Without registration, its routes do not exist and nobody can sign up.
+    |
     */
 
     'features' => [
-        Features::registration(),
+        ...(env('REGISTRATION_ENABLED', true) ? [Features::registration()] : []),
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

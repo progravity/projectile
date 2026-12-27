@@ -9,6 +9,10 @@ test('login screen can be rendered', function () {
     $response->assertOk();
 });
 
+test('login screen links to sign-up', function () {
+    $this->get(route('login'))->assertSee(route('register'));
+});
+
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 

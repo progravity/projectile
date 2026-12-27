@@ -6,6 +6,7 @@ use App\Actions\Epics\AddIssueToEpic;
 use App\Actions\Epics\RemoveIssueFromEpic;
 use App\Actions\Epics\SetIssueMilestone;
 use App\Actions\Issues\AddIssueNeed;
+use App\Actions\Issues\ChangeIssueLabels;
 use App\Actions\Issues\ChangeIssueStatus;
 use App\Actions\Issues\RemoveIssueNeed;
 use App\Actions\Issues\SetIssueDomain;
@@ -24,6 +25,7 @@ class IssueFacts
     public function __construct(
         private ChangeIssueStatus $changeStatus,
         private SetIssueLabels $setLabels,
+        private ChangeIssueLabels $changeLabels,
         private SetIssueDomain $setDomain,
         private SetIssueReady $setReady,
         private AddIssueNeed $addNeed,
@@ -38,12 +40,19 @@ class IssueFacts
      */
     public function apply(Issue $issue, Input $input, ?Epic $epic): void
     {
+        $changesLabels = $this->changesSome($input, 'labels');
+        $changesNeeds = $this->changesSome($input, 'needs');
+
         if ($input->has('status')) {
             $this->changeStatus->handle($issue, StatusKind::from($input->string('status')));
         }
 
         if ($input->has('labels')) {
             $this->setLabels->handle($issue, $input->strings('labels'));
+        }
+
+        if ($changesLabels) {
+            $this->changeLabels->handle($issue, $input->strings('add_labels'), $input->strings('remove_labels'));
         }
 
         if ($input->has('domain')) {
@@ -66,6 +75,10 @@ class IssueFacts
             $this->setNeeds($issue, $input->strings('needs'));
         }
 
+        if ($changesNeeds) {
+            $this->changeNeeds($issue, $input->strings('add_needs'), $input->strings('remove_needs'));
+        }
+
         if ($moves && $epic !== null) {
             $this->addToEpic->handle($epic, $issue->identifier());
         }
@@ -78,19 +91,55 @@ class IssueFacts
     }
 
     /**
+     * Whether the input adds or removes single labels or needs, which it
+     * cannot do while also replacing all of them.
+     */
+    private function changesSome(Input $input, string $name): bool
+    {
+        $changes = $input->has("add_{$name}") || $input->has("remove_{$name}");
+
+        if ($changes && $input->has($name)) {
+            throw new Refusal("Send {$name} to replace all of them, or add_{$name} and remove_{$name} to change some, not both.");
+        }
+
+        return $changes;
+    }
+
+    /**
      * @param  list<string>  $identifiers
      */
     private function setNeeds(Issue $issue, array $identifiers): void
     {
-        $wanted = array_map(fn (string $identifier): string => Str::upper(trim($identifier)), $identifiers);
+        $wanted = $this->normalize($identifiers);
         $current = $issue->needs()->with('project')->get()->map(fn (Issue $needed): string => $needed->identifier())->all();
 
-        foreach (array_diff($current, $wanted) as $identifier) {
+        $this->changeNeeds($issue, array_diff($wanted, $current), array_diff($current, $wanted));
+    }
+
+    /**
+     * @param  array<int, string>  $add
+     * @param  array<int, string>  $remove
+     */
+    private function changeNeeds(Issue $issue, array $add, array $remove): void
+    {
+        $add = $this->normalize($add);
+
+        // One that is both added and removed ends up needed, as with labels.
+        foreach (array_diff($this->normalize($remove), $add) as $identifier) {
             $this->removeNeed->handle($issue, $identifier);
         }
 
-        foreach (array_diff($wanted, $current) as $identifier) {
+        foreach ($add as $identifier) {
             $this->addNeed->handle($issue, $identifier);
         }
+    }
+
+    /**
+     * @param  array<int, string>  $identifiers
+     * @return array<int, string>
+     */
+    private function normalize(array $identifiers): array
+    {
+        return array_map(fn (string $identifier): string => Str::upper(trim($identifier)), $identifiers);
     }
 }
