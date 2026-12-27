@@ -67,4 +67,20 @@ class Account extends BaseAccount
     {
         return $this->hasMany(Document::class);
     }
+
+    /**
+     * @return HasMany<Epic, $this>
+     */
+    public function epics(): HasMany
+    {
+        return $this->hasMany(Epic::class);
+    }
+
+    /**
+     * @return HasMany<Run, $this>
+     */
+    public function runs(): HasMany
+    {
+        return $this->hasMany(Run::class);
+    }
 }

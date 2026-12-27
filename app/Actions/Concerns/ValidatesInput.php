@@ -13,13 +13,9 @@ trait ValidatesInput
     private const int MARKDOWN_MAX = 100_000;
 
     /**
-     * Fields holding Markdown, where leading spaces have a meaning.
-     */
-    private const array MARKDOWN_FIELDS = ['description', 'agent_notes', 'body'];
-
-    /**
      * Validate an action's input, whichever page or tool it came from. Text is
      * trimmed and empty text becomes null, as it would be for a form request.
+     * Markdown is not trimmed, because its leading spaces have a meaning.
      *
      * @param  array<string, mixed>  $input
      * @param  array<string, array<int, mixed>>  $rules
@@ -33,7 +29,7 @@ trait ValidatesInput
         foreach ($input as $key => $value) {
             if (is_string($value)) {
                 $trimmed = Str::trim($value);
-                $value = $trimmed === '' ? null : (in_array($key, self::MARKDOWN_FIELDS, true) ? $value : $trimmed);
+                $value = $trimmed === '' ? null : ($this->isMarkdown($rules[$key] ?? []) ? $value : $trimmed);
             }
 
             $prepared[$key] = $value;
@@ -48,5 +44,41 @@ trait ValidatesInput
     protected function markdownRules(): array
     {
         return ['nullable', 'string', 'max:'.self::MARKDOWN_MAX];
+    }
+
+    /**
+     * Rules for text kept to one line.
+     *
+     * @return array<int, string>
+     */
+    protected function oneLineRules(): array
+    {
+        return ['string', 'max:255', 'not_regex:/\R/u'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function oneLineMessages(): array
+    {
+        return ['not_regex' => __('The :attribute must be one line.')];
+    }
+
+    /**
+     * Rules for a time cap, up to a week.
+     *
+     * @return array<int, string>
+     */
+    protected function timeCapRules(): array
+    {
+        return ['nullable', 'integer', 'between:1,168'];
+    }
+
+    /**
+     * @param  array<int, mixed>  $rules
+     */
+    private function isMarkdown(array $rules): bool
+    {
+        return in_array('max:'.self::MARKDOWN_MAX, $rules, true);
     }
 }

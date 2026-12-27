@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StatusKind;
 use Carbon\CarbonImmutable;
 use Database\Factories\IssueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Str;
 use LogicException;
@@ -35,6 +37,8 @@ use LogicException;
  * @property-read Project $project
  * @property-read Status $status
  * @property-read Domain|null $domain
+ * @property-read EpicIssue|null $epicIssue
+ * @property-read RunEntry|null $latestRunEntry
  */
 #[Fillable(['title', 'description', 'agent_notes', 'is_ready'])]
 class Issue extends Model
@@ -60,6 +64,19 @@ class Issue extends Model
     public function identifier(): string
     {
         return "{$this->project->prefix}-{$this->number}";
+    }
+
+    /**
+     * Whether another issue that needs this one can go ahead: it is done, or
+     * it only waits for a review and its latest run entry says the checks passed.
+     */
+    public function isFinished(): bool
+    {
+        return match ($this->status->kind) {
+            StatusKind::Done => true,
+            StatusKind::InReview => $this->latestRunEntry?->checks_passed === true,
+            default => false,
+        };
     }
 
     /**
@@ -145,5 +162,33 @@ class Issue extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class)->orderBy('id');
+    }
+
+    /**
+     * Its place in its epic, if it is in one.
+     *
+     * @return HasOne<EpicIssue, $this>
+     */
+    public function epicIssue(): HasOne
+    {
+        return $this->hasOne(EpicIssue::class);
+    }
+
+    /**
+     * What each run did on this issue, latest first.
+     *
+     * @return HasMany<RunEntry, $this>
+     */
+    public function runEntries(): HasMany
+    {
+        return $this->hasMany(RunEntry::class)->orderByDesc('id');
+    }
+
+    /**
+     * @return HasOne<RunEntry, $this>
+     */
+    public function latestRunEntry(): HasOne
+    {
+        return $this->hasOne(RunEntry::class)->latestOfMany();
     }
 }

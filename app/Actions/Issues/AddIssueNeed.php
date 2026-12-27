@@ -2,6 +2,7 @@
 
 namespace App\Actions\Issues;
 
+use App\Models\EpicIssue;
 use App\Models\Issue;
 use App\Models\Project;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,13 @@ class AddIssueNeed
                 ]));
             }
 
+            if ($this->runsBefore($issue, $needed)) {
+                throw $this->refuse(__(':issue comes before :needed in the run order. Move it after :needed first.', [
+                    'issue' => $issue->identifier(),
+                    'needed' => $needed->setRelation('project', $issue->project)->identifier(),
+                ]));
+            }
+
             $issue->needs()->syncWithoutDetaching([$needed->id]);
         });
 
@@ -64,6 +72,21 @@ class AddIssueNeed
         }
 
         return false;
+    }
+
+    /**
+     * Whether both issues are in one epic's run order, with the first ahead.
+     */
+    private function runsBefore(Issue $first, Issue $second): bool
+    {
+        $rows = EpicIssue::query()->whereIn('issue_id', [$first->id, $second->id])
+            ->whereNotNull('position')->get()->keyBy('issue_id');
+        $row = $rows->get($first->id);
+        $other = $rows->get($second->id);
+
+        return $row !== null && $other !== null
+            && $row->epic_id === $other->epic_id
+            && $row->position < $other->position;
     }
 
     private function refuse(string $message): ValidationException

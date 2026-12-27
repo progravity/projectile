@@ -2,15 +2,19 @@
 
 use App\Http\Controllers\VerifyEmailController;
 use App\Livewire\Documents\ShowDocument;
+use App\Livewire\Epics\ShowEpic;
 use App\Livewire\Issues\ShowIssue;
 use App\Livewire\Projects\ListProjects;
 use App\Livewire\Projects\ShowProject;
+use App\Livewire\Runs\ShowRun;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'auth.current-account'])->group(function () {
     Route::livewire('/', ListProjects::class)->name('home');
     Route::livewire('projects/{prefix}', ShowProject::class)->name('projects.show');
+    Route::livewire('epics/{epicId}', ShowEpic::class)->name('epics.show');
     Route::livewire('issues/{identifier}', ShowIssue::class)->name('issues.show');
+    Route::livewire('runs/{runId}', ShowRun::class)->name('runs.show');
     Route::livewire('documents/{documentId}', ShowDocument::class)->name('documents.show');
 });
 

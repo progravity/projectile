@@ -58,6 +58,35 @@
     @endif
 
     <section class="space-y-4">
+        <flux:heading level="2">{{ __('Epics') }}</flux:heading>
+
+        @if ($epics->isEmpty())
+            <flux:text>{{ __('No epics yet.') }}</flux:text>
+        @else
+            <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                @foreach ($epics as $epic)
+                    <li wire:key="epic-{{ $epic->public_id }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                        <div class="min-w-0 flex-1">
+                            <flux:link :href="route('epics.show', $epic)" wire:navigate>{{ $epic->name }}</flux:link>
+                            <flux:text size="sm">{{ $epic->summary }}</flux:text>
+                        </div>
+                        <x-epic-facts :$epic />
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        @can('contribute', $account)
+            <form wire:submit="createEpic" class="max-w-2xl space-y-3">
+                <flux:heading level="3">{{ __('Add an epic') }}</flux:heading>
+                <flux:input wire:model="epicForm.name" :label="__('Name')" maxlength="100" required />
+                <flux:input wire:model="epicForm.summary" :label="__('Summary, in one line')" maxlength="255" required />
+                <flux:button type="submit" size="sm">{{ __('Add epic') }}</flux:button>
+            </form>
+        @endcan
+    </section>
+
+    <section class="space-y-4">
         <flux:heading level="2">{{ __('Issues') }}</flux:heading>
 
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">

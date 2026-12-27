@@ -23,7 +23,7 @@ use Illuminate\Database\Seeder;
  */
 class SampleProjectSeeder extends Seeder
 {
-    private const string PREFIX = 'DEMO';
+    public const string PREFIX = 'DEMO';
 
     public function run(
         CreateProject $createProject,

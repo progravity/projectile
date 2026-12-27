@@ -42,6 +42,21 @@
             </section>
         @endif
 
+        @if ($issue->runEntries->isNotEmpty())
+            <section class="space-y-4">
+                <flux:heading level="2">{{ __('Runs') }}</flux:heading>
+                @foreach ($issue->runEntries as $entry)
+                    <article wire:key="entry-{{ $entry->run->public_id }}" class="space-y-3 border-s-2 border-zinc-200 ps-4 dark:border-zinc-700">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <flux:link :href="route('runs.show', $entry->run)" wire:navigate>{{ __('Run of :time', ['time' => $entry->run->started_at->toDayDateTimeString().' UTC']) }}</flux:link>
+                            <x-run-outcome :$entry />
+                        </div>
+                        <x-run-entry :$entry />
+                    </article>
+                @endforeach
+            </section>
+        @endif
+
         <section class="space-y-4">
             <flux:heading level="2">{{ __('Comments') }}</flux:heading>
 
@@ -115,6 +130,24 @@
                 <dd>{{ $issue->labels->pluck('name')->join(', ') ?: __('None') }}</dd>
             </dl>
         @endcan
+
+        @if ($issue->epicIssue)
+            <section class="space-y-2">
+                <flux:heading level="2">{{ __('Epic') }}</flux:heading>
+                <flux:link :href="route('epics.show', $issue->epicIssue->epic)" wire:navigate>{{ $issue->epicIssue->epic->name }}</flux:link>
+                @if ($issue->epicIssue->position !== null)
+                    <flux:text>{{ __(':position of :count in the run order', ['position' => $issue->epicIssue->position, 'count' => $runOrderCount]) }}</flux:text>
+                    @if ($issue->epicIssue->delivers)
+                        <flux:text>{{ __('Delivers: :what', ['what' => $issue->epicIssue->delivers]) }}</flux:text>
+                    @endif
+                @else
+                    <flux:text>{{ __('Left out of the run: :reason', ['reason' => $issue->epicIssue->left_out_reason]) }}</flux:text>
+                @endif
+                @if ($issue->epicIssue->milestone)
+                    <flux:text>{{ __('Milestone: :name', ['name' => $issue->epicIssue->milestone->name]) }}</flux:text>
+                @endif
+            </section>
+        @endif
 
         <section class="space-y-3">
             <flux:heading level="2">{{ __('Needs') }}</flux:heading>

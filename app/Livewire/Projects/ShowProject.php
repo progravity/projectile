@@ -3,6 +3,7 @@
 namespace App\Livewire\Projects;
 
 use App\Actions\Documents\CreateDocument;
+use App\Actions\Epics\CreateEpic;
 use App\Actions\Issues\CreateIssue;
 use App\Actions\Projects\AddDomain;
 use App\Actions\Projects\RemoveDomain;
@@ -51,6 +52,9 @@ class ShowProject extends Component
 
     /** @var array<string, mixed> Domain names being edited, by public ID. */
     public array $domainNames = [];
+
+    /** @var array<string, mixed> */
+    public array $epicForm = ['name' => '', 'summary' => ''];
 
     /** @var array<string, mixed> */
     public array $issueForm = ['title' => '', 'description' => ''];
@@ -130,6 +134,16 @@ class ShowProject extends Component
         unset($this->domainNames[$domainId]);
     }
 
+    public function createEpic(CreateEpic $createEpic): void
+    {
+        $epic = $this->change(
+            fn () => $createEpic->handle($this->project(), $this->user(), $this->epicForm),
+            'epicForm',
+        );
+
+        $this->redirectRoute('epics.show', $epic, navigate: true);
+    }
+
     public function createIssue(CreateIssue $createIssue): void
     {
         $issue = $this->change(
@@ -159,6 +173,14 @@ class ShowProject extends Component
             'account' => $account,
             'project' => $project,
             'domains' => $project->domains,
+            'epics' => $project->epics()
+                ->select(['id', 'public_id', 'project_id', 'name', 'summary', 'status'])
+                ->with([
+                    'runOrder.issue:id,status_id', 'runOrder.issue.status',
+                    'runOrder.issue.latestRunEntry:id,issue_id,checks_passed',
+                    'latestRun:id,epic_id,result,left_rows_waiting', 'latestRun.entries:id,run_id,outcome',
+                ])
+                ->orderByDesc('id')->get(),
             'documents' => $project->documents()->select(['id', 'public_id', 'title'])
                 ->orderBy('title')->orderBy('id')->get(),
             'statuses' => $account->statuses,

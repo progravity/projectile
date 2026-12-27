@@ -1,11 +1,16 @@
 <?php
 
+use App\Actions\Runs\EndRun;
+use App\Enums\EpicStatus;
+use App\Enums\RunResult;
 use App\Enums\StatusKind;
 use App\Livewire\Projects\ShowProject;
 use App\Models\Document;
 use App\Models\Domain;
+use App\Models\Epic;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Models\Run;
 use App\Models\User;
 use JamesGifford\Auth\SystemRole;
 use Livewire\Livewire;
@@ -164,3 +169,44 @@ it('refuses every change by a viewer', function (string $method, array $argument
     expect($project->fresh()->name)->toBe('Same')
         ->and($project->issues()->count() + $project->documents()->count() + $project->domains()->count())->toBe(0);
 })->with(['save', 'addDomain', 'createIssue', 'createDocument']);
+
+it('lists the project\'s epics with their status, health and progress', function () {
+    $project = Project::factory()->create();
+    $epic = Epic::factory()->for($project)->withIssues(3)->create(['name' => 'Local demo', 'status' => EpicStatus::Completed]);
+    $project->issues()->first()->status()->associate($project->account->statuses()->where('kind', StatusKind::Done)->sole())->save();
+    app(EndRun::class)->handle(Run::factory()->for($epic)->create(), RunResult::Stopped);
+    Epic::factory()->for($project)->withIssues(2)->create(['name' => 'Second epic']);
+    Epic::factory()->for(Project::factory()->for($project->account))->create(['name' => 'Elsewhere']);
+
+    $this->actingAs($project->account->owner)->get(route('projects.show', $project->prefix))
+        ->assertSeeInOrder(['Second epic', 'Planned', 'No runs yet', '0 of 2 finished', 'Local demo', 'Completed', 'Off track', '1 of 3 finished'])
+        ->assertDontSee('Elsewhere');
+});
+
+it('creates an epic by the signed-in user and opens it', function () {
+    $project = Project::factory()->create();
+
+    $page = Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->set('epicForm', ['name' => 'Local demo', 'summary' => ''])
+        ->call('createEpic')
+        ->assertHasErrors('epicForm.summary')
+        ->set('epicForm.summary', 'One line')
+        ->call('createEpic');
+
+    $epic = Epic::sole();
+    $page->assertRedirect(route('epics.show', $epic));
+    expect($epic)->project_id->toBe($project->id)->author->is($project->account->owner)->toBeTrue();
+});
+
+it('refuses a new epic by a viewer', function () {
+    $project = Project::factory()->create();
+    $viewer = User::factory()->memberOf($project->account, SystemRole::VIEWER)->create();
+
+    Livewire::actingAs($viewer)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->assertDontSee('Add an epic')
+        ->set('epicForm', ['name' => 'Local demo', 'summary' => 'One line'])
+        ->call('createEpic')
+        ->assertForbidden();
+
+    expect(Epic::count())->toBe(0);
+});

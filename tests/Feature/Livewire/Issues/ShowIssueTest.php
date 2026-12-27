@@ -1,12 +1,21 @@
 <?php
 
+use App\Actions\Epics\AddMilestone;
+use App\Actions\Epics\LeaveIssueOut;
+use App\Actions\Epics\SetIssueMilestone;
+use App\Actions\Epics\UpdateRunOrderRow;
 use App\Actions\Issues\AddComment;
 use App\Actions\Issues\AddIssueNeed;
+use App\Actions\Runs\RecordRunOutcome;
+use App\Actions\Runs\StartRunEntry;
+use App\Enums\RunOutcome;
 use App\Enums\StatusKind;
 use App\Livewire\Issues\ShowIssue;
 use App\Models\Domain;
+use App\Models\Epic;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Models\Run;
 use App\Models\User;
 use JamesGifford\Auth\SystemRole;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -152,3 +161,27 @@ it('cannot be pointed at another issue from the browser', function (string $prop
     Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
         ->set($property, 'anything');
 })->with(['identifier', 'accountId'])->throws(CannotUpdateLockedPropertyException::class);
+
+it('shows its epic, its place in the run order and its run entries', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    $epic = Epic::factory()->for($project)->withIssues(3)->create(['name' => 'Local demo']);
+    app(UpdateRunOrderRow::class)->handle($epic, 'CB-2', ['delivers' => 'A page']);
+    app(SetIssueMilestone::class)->handle($epic, 'CB-2', app(AddMilestone::class)->handle($epic, ['name' => 'First half'])->public_id);
+    $run = Run::factory()->for($epic)->create();
+    app(RecordRunOutcome::class)->handle(app(StartRunEntry::class)->handle($run, 'CB-2'), RunOutcome::NeedsReview, [
+        'question' => 'Which one?', 'commit' => 'abc1234', 'noticed' => 'Is **odd** <script>bad()</script>',
+    ]);
+
+    $this->actingAs($project->account->owner)->get('/issues/CB-2')
+        ->assertSee(['Local demo', '2 of 3 in the run order', 'A page', 'First half'])
+        ->assertSee(['Needs review', 'Which one?', 'abc1234', route('runs.show', $run)])
+        ->assertSee('<strong>odd</strong>', escape: false)
+        ->assertDontSee('<script>bad()', escape: false);
+});
+
+it('shows why it is left out of the run', function () {
+    $epic = Epic::factory()->for(Project::factory()->create(['prefix' => 'CB']))->withIssues(1)->create();
+    app(LeaveIssueOut::class)->handle($epic, 'CB-1', ['reason' => 'Needs a decision']);
+
+    $this->actingAs($epic->account->owner)->get('/issues/CB-1')->assertSee('Left out of the run: Needs a decision');
+});

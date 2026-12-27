@@ -56,4 +56,12 @@ class Project extends Model
     {
         return $this->hasMany(Document::class);
     }
+
+    /**
+     * @return HasMany<Epic, $this>
+     */
+    public function epics(): HasMany
+    {
+        return $this->hasMany(Epic::class);
+    }
 }

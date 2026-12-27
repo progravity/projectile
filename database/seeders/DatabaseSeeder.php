@@ -25,5 +25,7 @@ class DatabaseSeeder extends Seeder
 
         // A sample project in the dev data — the seeder does nothing outside local.
         $this->call(SampleProjectSeeder::class);
+        // An epic with a run order and a run in that project. Local only too.
+        $this->call(SampleEpicSeeder::class);
     }
 }

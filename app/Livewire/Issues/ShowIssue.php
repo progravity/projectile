@@ -123,11 +123,15 @@ class ShowIssue extends Component
     public function render(): View
     {
         $account = $this->account();
-        $issue = $this->issue()->load(['author', 'status', 'domain', 'labels', 'needs.project', 'needs.status', 'comments.author']);
+        $issue = $this->issue()->load([
+            'author', 'status', 'domain', 'labels', 'needs.project', 'needs.status', 'comments.author',
+            'epicIssue.epic', 'epicIssue.milestone', 'runEntries.run',
+        ]);
 
         return view('livewire.issues.show-issue', [
             'account' => $account,
             'issue' => $issue,
+            'runOrderCount' => $issue->epicIssue?->epic->runOrder()->count(),
             'statuses' => $account->statuses,
             'domains' => $issue->project->domains,
             'labelGroups' => $account->labels->groupBy(fn ($label) => $label->group ?? ''),
