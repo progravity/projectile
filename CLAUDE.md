@@ -21,8 +21,8 @@ everything that passes between them.
   `CB-24`, and also accept the public ID of either. Anything else that appears
   in one uses a public ID from the Auth package (`HasPublicId`).
 - Date and time columns end in `_at`.
-- Until the app has real data, change the original create migration instead of
-  adding a migration that alters it.
+- Production has real data. Add a new migration for every schema change, and
+  never edit a migration that has already run.
 
 ## Before finishing any task
 
