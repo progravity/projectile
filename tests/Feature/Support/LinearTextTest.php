@@ -46,5 +46,5 @@ it('takes only a time cap in whole hours', function (string $written, ?int $hour
     $description = new EpicDescription("## Run settings\n\n* Time cap: {$written}");
 
     expect($description->fields['time_cap_hours'] ?? null)->toBe($hours)
-        ->and($description->unused)->toBe($hours === null ? ["* Time cap: {$written}"] : []);
+        ->and($description->unused)->toBe($hours === null ? ["## Run settings\n\n* Time cap: {$written}"] : []);
 })->with([['3 hours', 3], ['1 hour', 1], ['12', 12], ['1.5 hours', null], ['90 minutes', null], ['200 hours', null]]);

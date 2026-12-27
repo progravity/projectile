@@ -97,11 +97,14 @@ it('changes an epic, its status and its milestones', function () {
 
     callTool($this->integration, UpdateEpicTool::class, [
         'epic' => 'CB/booking', 'name' => 'Bookings', 'status' => 'in_progress', 'done_means' => 'All of it', 'time_cap_hours' => 4,
-        'rename_milestones' => [['id' => $first->public_id, 'name' => 'One']], 'remove_milestones' => [$second->public_id],
+        'rename_milestones' => [['id' => $first->public_id, 'name' => 'One']], 'describe_milestones' => [['id' => $first->public_id, 'description' => 'The start']],
+        'remove_milestones' => [$second->public_id],
     ])->assertOk()->assertSee(['CB/booking, now CB/bookings: ', 'changed the status from “Planned” to “In Progress”', 'renamed the milestone “First” to “One”']);
 
     expect($epic->fresh())->slug->toBe('bookings')->status->toBe(EpicStatus::InProgress)->done_means->toBe('All of it')
-        ->summary->toBe('Book a time')->milestones->pluck('name')->all()->toBe(['One']);
+        ->summary->toBe('Book a time')->milestones->pluck('name')->all()->toBe(['One'])
+        ->and(readTool($this->integration, GetEpicTool::class, ['epic' => 'CB/bookings'])['milestones'])
+        ->toBe([['id' => $first->public_id, 'name' => 'One', 'description' => 'The start']]);
 });
 
 it('refuses what an epic cannot take', function (array $arguments, string $message) {

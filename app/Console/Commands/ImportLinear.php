@@ -12,24 +12,29 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Str;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
-#[Signature('linear:import {--account= : The public ID of the account to import into} {--dry-run : Report what would be imported, and write nothing}')]
+#[Signature('linear:import
+    {--account= : The public ID of the account to import into}
+    {--only=* : The keys of the teams to import, such as CB,CHA. All of them if left off}
+    {--dry-run : Report what would be imported, and write nothing}')]
 #[Description('Copy a Linear workspace into an account, once')]
 class ImportLinear extends Command
 {
     public function handle(LinearApi $linear, PlanLinearImport $planImport, WriteLinearImport $writeImport): int
     {
-        $account = $this->account();
+        $only = $this->only();
+        $account = $only === null ? null : $this->account();
 
-        if ($account === null) {
+        if ($only === null || $account === null) {
             return self::FAILURE;
         }
 
         $this->info(__('Reading Linear for the account :name…', ['name' => $account->name]));
 
         try {
-            $plan = $planImport->handle($account, $linear->read());
+            $plan = $planImport->handle($account, $linear->read(), $only);
         } catch (LinearException $exception) {
             $this->error($exception->getMessage());
 
@@ -68,6 +73,26 @@ class ImportLinear extends Command
         $this->info(__('Imported.'));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The team keys given, or null if the option was given without one. An
+     * empty list means every team.
+     *
+     * @return list<string>|null
+     */
+    private function only(): ?array
+    {
+        $given = $this->option('only');
+        $keys = array_values(array_unique(preg_split('/[\s,]+/', Str::upper(implode(',', $given)), flags: PREG_SPLIT_NO_EMPTY) ?: []));
+
+        if ($given !== [] && $keys === []) {
+            $this->error(__('Give --only the keys of the teams to import, such as --only=CB,CHA.'));
+
+            return null;
+        }
+
+        return $keys;
     }
 
     private function account(): ?Account

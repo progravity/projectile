@@ -7,6 +7,7 @@ use App\Enums\EpicStatus;
 use App\Enums\StatusKind;
 use App\Models\Account;
 use App\Support\Linear\EpicDescription;
+use App\Support\Linear\LinearException;
 use App\Support\Linear\LinearImportPlan;
 use App\Support\Linear\LinearText;
 use App\Support\Markdown;
@@ -40,6 +41,9 @@ class PlanLinearImport
 
     private Account $account;
 
+    /** @var list<string> The IDs of every team in Linear, imported or not. */
+    private array $teamIds;
+
     /** @var array<string, Item> The teams to import, by ID. */
     private array $teams;
 
@@ -57,8 +61,9 @@ class PlanLinearImport
 
     /**
      * @param  array<string, list<Item>>  $workspace  What LinearApi read.
+     * @param  list<string>  $only  The keys of the teams to import, or none for all of them.
      */
-    public function handle(Account $account, array $workspace): LinearImportPlan
+    public function handle(Account $account, array $workspace, array $only = []): LinearImportPlan
     {
         $this->plan = new LinearImportPlan;
         $this->account = $account;
@@ -66,7 +71,8 @@ class PlanLinearImport
         $this->labelGroups = $account->labels()->get()->mapWithKeys(fn ($label): array => [Str::lower($label->name) => $label->group])->all();
         $this->issues = $this->withoutTrash($workspace['issues']);
         $this->epics = $this->withoutTrash($workspace['projects']);
-        $this->chooseTeams($workspace['teams']);
+        $this->teamIds = array_column($workspace['teams'], 'id');
+        $this->chooseTeams($this->only($workspace['teams'], $only));
 
         if ($this->teams === []) {
             return $this->plan;
@@ -92,6 +98,24 @@ class PlanLinearImport
         }
 
         return $this->plan;
+    }
+
+    /**
+     * @param  list<Item>  $teams
+     * @param  list<string>  $keys
+     * @return list<Item>
+     */
+    private function only(array $teams, array $keys): array
+    {
+        $unknown = array_diff($keys, array_column($teams, 'key'));
+
+        if ($unknown !== []) {
+            throw new LinearException(__('Linear has no team :unknown. It has: :keys.', [
+                'unknown' => implode(', ', $unknown), 'keys' => implode(', ', array_column($teams, 'key')),
+            ]));
+        }
+
+        return $keys === [] ? $teams : array_values(array_filter($teams, fn (array $team): bool => in_array($team['key'], $keys, true)));
     }
 
     /**
@@ -162,22 +186,26 @@ class PlanLinearImport
     /**
      * Every label of the workspace and of the teams becomes a label or, in the
      * group Domain, a domain. One of a name there already is stands for both.
+     * One used only by teams that are not imported stays out.
      */
     private function planLabels(): void
     {
         $used = [];
+        $usedElsewhere = [];
 
         foreach ($this->issues as $issue) {
-            if (isset($this->teams[$issue['team']['id']])) {
-                foreach ($issue['labels']['nodes'] as ['id' => $id]) {
+            foreach ($issue['labels']['nodes'] as ['id' => $id]) {
+                if (isset($this->teams[$issue['team']['id']])) {
                     $used[$id][$issue['team']['id']] = true;
+                } else {
+                    $usedElsewhere[$id] = true;
                 }
             }
         }
 
         foreach ($this->labels as $id => $label) {
             $teamId = $label['team']['id'] ?? null;
-            $isCurrent = $label['archivedAt'] === null && ($teamId === null || isset($this->teams[$teamId]));
+            $isCurrent = $label['archivedAt'] === null && ($teamId === null ? ! isset($usedElsewhere[$id]) : isset($this->teams[$teamId]));
 
             if ($label['isGroup'] || (! $isCurrent && ! isset($used[$id])) || $this->isReadyLabel($label)) {
                 continue;
@@ -230,7 +258,7 @@ class PlanLinearImport
             $prefix = $this->prefixOf($issue);
 
             if ($prefix === null) {
-                $strays += $this->isKnownTeam($issue) ? 0 : 1;
+                $strays += in_array($issue['team']['id'], $this->teamIds, true) ? 0 : 1;
 
                 continue;
             }
@@ -497,7 +525,7 @@ class PlanLinearImport
         }
 
         foreach ($description->unused as $text) {
-            $this->plan->note(__('Text in an epic’s description that has no place here'), "{$where}: “".Str::limit(Str::squish($text), 100).'”');
+            $this->plan->note(__('Text of an epic with no field of its own, added to the end of its outcome'), "{$where}: “".Str::limit(Str::squish($text), 100).'”');
         }
 
         if (LinearText::hasUpload($epic['content'])) {
@@ -514,12 +542,16 @@ class PlanLinearImport
                 $this->plan->errors[] = __(':where: it has two milestones named “:name”.', ['where' => $where, 'name' => $name]);
             }
 
-            if (trim($milestone['description'] ?? '') !== '') {
-                $this->plan->note(__('Not copied'), __(':where: the description of the milestone “:name”', ['where' => $where, 'name' => $name]));
+            if (LinearText::hasUpload($milestone['description'])) {
+                $this->plan->note(__('Images and files not copied'), __(':where: in the description of the milestone “:name”', ['where' => $where, 'name' => $name]));
             }
 
             $names[] = Str::lower((string) $name);
-            $planned[$milestone['id']] = ['name' => $name, ...$this->origin('milestone', $milestone)];
+            $planned[$milestone['id']] = [
+                'name' => $name,
+                'description' => $this->markdown("{$where}, {$name}", LinearText::plain($milestone['description'])),
+                ...$this->origin('milestone', $milestone),
+            ];
         }
 
         $this->plan->projects[$prefix]['epics'][$epic['id']] = [
@@ -864,14 +896,6 @@ class PlanLinearImport
     private function prefixOf(array $issue): ?string
     {
         return $this->teams[$issue['team']['id']]['key'] ?? null;
-    }
-
-    /**
-     * @param  Item  $issue
-     */
-    private function isKnownTeam(array $issue): bool
-    {
-        return isset($this->teams[$issue['team']['id']]) || $this->account->projects()->where('prefix', Str::before($issue['identifier'], '-'))->exists();
     }
 
     /**

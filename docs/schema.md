@@ -1,7 +1,7 @@
 # Database schema
 
 Every table, from the live local database (MySQL 8.4) after the migration
-`2026_12_30_100000`. A fresh database built from the migrations is identical.
+`2026_12_30_100001`. A fresh database built from the migrations is identical.
 
 - Every `id` is an internal key and is never shown. A `public_id` is a prefix,
   an underscore, 18 random characters and 2 check characters.
@@ -306,6 +306,7 @@ A named part of an epic.
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
 | `imported_from` | varchar(100) | yes | what it is a copy of, such as `linear:issue:…` |
+| `description` | longtext | yes | Markdown |
 
 - Primary key: `id`
 - Unique: (`epic_id`, `name`); (`id`, `account_id`); (`imported_from`, `account_id`); `public_id`

@@ -10,9 +10,9 @@ use App\Actions\Epics\MoveIssueInRunOrder;
 use App\Actions\Epics\PutIssueInRunOrder;
 use App\Actions\Epics\RemoveIssueFromEpic;
 use App\Actions\Epics\RemoveMilestone;
-use App\Actions\Epics\RenameMilestone;
 use App\Actions\Epics\SetIssueMilestone;
 use App\Actions\Epics\UpdateEpic;
+use App\Actions\Epics\UpdateMilestone;
 use App\Actions\Epics\UpdateRunOrderRow;
 use App\Enums\EpicStatus;
 use App\Livewire\Concerns\ActsInAccount;
@@ -45,10 +45,10 @@ class ShowEpic extends Component
     public string $status = '';
 
     /** @var array<string, mixed> */
-    public array $milestoneForm = ['name' => ''];
+    public array $milestoneForm = ['name' => '', 'description' => ''];
 
-    /** @var array<string, mixed> Milestone names being edited, by public ID. */
-    public array $milestoneNames = [];
+    /** @var array<string, array<string, mixed>> The milestones being edited, by public ID. */
+    public array $milestoneForms = [];
 
     /** @var array<string, mixed> */
     public array $issueForm = ['issue' => '', 'delivers' => ''];
@@ -71,7 +71,9 @@ class ShowEpic extends Component
 
         $this->epicForm = $epic->only(self::EPIC_FIELDS);
         $this->status = $epic->status->value;
-        $this->milestoneNames = $epic->milestones->pluck('name', 'public_id')->all();
+        $this->milestoneForms = $epic->milestones->mapWithKeys(fn (Milestone $milestone): array => [
+            $milestone->public_id => $milestone->only('name', 'description'),
+        ])->all();
         $this->editing = true;
     }
 
@@ -103,17 +105,17 @@ class ShowEpic extends Component
             'milestoneForm',
         );
 
-        $this->milestoneNames[$milestone->public_id] = $milestone->name;
+        $this->milestoneForms[$milestone->public_id] = $milestone->only('name', 'description');
         $this->reset('milestoneForm');
     }
 
-    public function renameMilestone(string $milestoneId, RenameMilestone $renameMilestone): void
+    public function saveMilestone(string $milestoneId, UpdateMilestone $updateMilestone): void
     {
         $milestone = $this->milestone($milestoneId);
 
         $this->change(
-            fn () => $renameMilestone->handle($milestone, ['name' => $this->milestoneNames[$milestoneId] ?? null]),
-            "milestoneNames.{$milestoneId}",
+            fn () => $updateMilestone->handle($milestone, $this->milestoneForms[$milestoneId] ?? []),
+            "milestoneForms.{$milestoneId}",
         );
     }
 
@@ -123,7 +125,7 @@ class ShowEpic extends Component
 
         $this->change(fn () => $removeMilestone->handle($milestone));
 
-        unset($this->milestoneNames[$milestoneId]);
+        unset($this->milestoneForms[$milestoneId]);
     }
 
     public function addIssue(AddIssueToEpic $addIssue): void

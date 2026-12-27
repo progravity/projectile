@@ -108,14 +108,16 @@ it('saves nothing when the status does not exist or a field is refused', functio
     expect($epic->fresh())->name->toBe('Old')->status->toBe(EpicStatus::Planned);
 });
 
-it('adds, renames and removes milestones', function () {
+it('adds, changes and removes milestones', function () {
     $epic = shownEpic(0);
-    $page = epicPage($epic)->call('edit')->set('milestoneForm.name', 'First')->call('addMilestone');
+    $page = epicPage($epic)->call('edit')->set('milestoneForm.name', 'First')->set('milestoneForm.description', 'The start')->call('addMilestone');
     $id = $epic->milestones()->sole()->public_id;
 
-    $page->set("milestoneNames.{$id}", '')->call('renameMilestone', $id)->assertHasErrors("milestoneNames.{$id}.name");
-    $page->set("milestoneNames.{$id}", 'Last')->call('renameMilestone', $id);
-    expect($epic->milestones()->sole()->name)->toBe('Last');
+    $page->assertSet("milestoneForms.{$id}.description", 'The start');
+    $page->set("milestoneForms.{$id}.name", '')->call('saveMilestone', $id)->assertHasErrors("milestoneForms.{$id}.name");
+    $page->set("milestoneForms.{$id}", ['name' => 'Last', 'description' => 'The **end**'])->call('saveMilestone', $id);
+    expect($epic->milestones()->sole())->name->toBe('Last')->description->toBe('The **end**');
+    epicPage($epic)->assertSeeHtml('The <strong>end</strong>');
 
     $page->call('removeMilestone', $id);
     expect($epic->milestones()->count())->toBe(0);
@@ -204,7 +206,7 @@ it('refuses every change by a viewer', function (string $method, array $argument
 })->with([
     'save' => ['save', []],
     'addMilestone' => ['addMilestone', []],
-    'renameMilestone' => ['renameMilestone', ['milestone']],
+    'saveMilestone' => ['saveMilestone', ['milestone']],
     'removeMilestone' => ['removeMilestone', ['milestone']],
     'addIssue' => ['addIssue', []],
     'move' => ['move', ['CB-1', 1]],

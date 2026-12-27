@@ -17,8 +17,9 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
  * @property string|null $imported_from Where it was imported from, if it was.
  * @property int $epic_id
  * @property string $name
+ * @property string|null $description Markdown.
  */
-#[Fillable(['name'])]
+#[Fillable(['name', 'description'])]
 class Milestone extends Model
 {
     use HasPublicId, RecordsChanges;
@@ -40,6 +41,10 @@ class Milestone extends Model
 
     protected function describeChange(string $field, mixed $old, mixed $new): string
     {
+        if ($field === 'description') {
+            return __('changed the description of the milestone “:name”', ['name' => $this->name]);
+        }
+
         return __('renamed the milestone “:old” to “:new”', ['old' => $old, 'new' => $new]);
     }
 

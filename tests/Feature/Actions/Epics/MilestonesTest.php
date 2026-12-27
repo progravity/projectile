@@ -2,8 +2,8 @@
 
 use App\Actions\Epics\AddMilestone;
 use App\Actions\Epics\RemoveMilestone;
-use App\Actions\Epics\RenameMilestone;
 use App\Actions\Epics\SetIssueMilestone;
+use App\Actions\Epics\UpdateMilestone;
 use App\Models\Epic;
 use App\Models\Project;
 use Illuminate\Validation\ValidationException;
@@ -14,14 +14,25 @@ it('adds and renames milestones, each name once per epic', function () {
     $second = app(AddMilestone::class)->handle($epic, ['name' => 'Second']);
     app(AddMilestone::class)->handle($other, ['name' => 'First']);
 
-    app(RenameMilestone::class)->handle($second, ['name' => 'Last']);
+    app(UpdateMilestone::class)->handle($second, ['name' => 'Last']);
 
     expect($epic->milestones()->pluck('name')->all())->toBe(['First', 'Last'])
         ->and($first->account_id)->toBe($epic->account_id);
     expect(fn () => app(AddMilestone::class)->handle($epic, ['name' => 'First']))
         ->toThrow(ValidationException::class, 'The name has already been taken.');
-    expect(fn () => app(RenameMilestone::class)->handle($second, ['name' => 'First']))
+    expect(fn () => app(UpdateMilestone::class)->handle($second, ['name' => 'First']))
         ->toThrow(ValidationException::class, 'The name has already been taken.');
+});
+
+it('gives a milestone a description, and takes it away', function () {
+    $epic = Epic::factory()->create();
+    $milestone = app(AddMilestone::class)->handle($epic, ['name' => 'First', 'description' => 'Half of it']);
+    expect($milestone->fresh()->description)->toBe('Half of it');
+
+    app(UpdateMilestone::class)->handle($milestone, ['description' => '']);
+
+    expect($milestone->fresh())->name->toBe('First')->description->toBeNull()
+        ->and($epic->history()->value('what'))->toBe('changed the description of the milestone “First”');
 });
 
 it('puts an issue in a milestone and takes it out', function () {

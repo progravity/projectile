@@ -39,7 +39,7 @@ class EpicDescription
     /** @var list<array{issue: string, text: string}> */
     public array $leftOut = [];
 
-    /** @var list<string> Text that has no place in an epic. */
+    /** @var list<string> Text with no field of its own, under its headings. It ends the outcome. */
     public array $unused = [];
 
     /**
@@ -58,28 +58,38 @@ class EpicDescription
             return;
         }
 
-        foreach ($sections as ['name' => $name, 'text' => $text]) {
+        foreach ($sections as ['name' => $name, 'heading' => $heading, 'text' => $text]) {
+            $rest = '';
+
             match (true) {
                 $text === '' => null,
-                $name === 'run order' => $this->runOrder = [...$this->runOrder, ...$this->table($text, ['what it delivers', 'delivers'])],
-                $name === 'not in the run' => $this->leftOut = [...$this->leftOut, ...$this->table($text, ['why', 'reason'])],
-                $name === 'run settings' => $this->readSettings($text),
+                $name === 'run order' => [$this->runOrder, $rest] = $this->table($text, ['what it delivers', 'delivers'], $this->runOrder),
+                $name === 'not in the run' => [$this->leftOut, $rest] = $this->table($text, ['why', 'reason'], $this->leftOut),
+                $name === 'run settings' => $rest = $this->readSettings($text),
                 $name !== null && isset(self::PARTS[$name]) => $this->fields[self::PARTS[$name]] = ltrim(($this->fields[self::PARTS[$name]] ?? '')."\n\n{$text}"),
                 // The template's own first line, which only points at the template.
                 preg_match('/\AThis project follows the \[?Epic template\b[^\n]*\z/', $text) === 1 => null,
-                default => $this->unused[] = $text,
+                default => $rest = $text,
             };
+
+            if ($rest !== '') {
+                $this->unused[] = ltrim("{$heading}\n\n{$rest}");
+            }
+        }
+
+        if ($this->unused !== []) {
+            $this->fields['outcome'] = ltrim(implode("\n\n", [$this->fields['outcome'] ?? '', ...$this->unused]));
         }
     }
 
     /**
      * The text under each heading of the template. Anything else has no name.
      *
-     * @return list<array{name: string|null, text: string}>
+     * @return list<array{name: string|null, heading: string, text: string}>
      */
     private function sections(string $markdown): array
     {
-        $sections = [['name' => null, 'level' => 0, 'lines' => []]];
+        $sections = [['name' => null, 'heading' => '', 'level' => 0, 'lines' => []]];
 
         foreach (LinearText::lines($markdown) as [$line, $isCode]) {
             $current = array_key_last($sections);
@@ -89,13 +99,13 @@ class EpicDescription
                 $level = strlen($match[1]);
 
                 if (isset(self::PARTS[$name]) || in_array($name, self::SECTIONS, true)) {
-                    $sections[] = ['name' => $name, 'level' => $level, 'lines' => []];
+                    $sections[] = ['name' => $name, 'heading' => trim($line), 'level' => $level, 'lines' => []];
 
                     continue;
                 }
 
                 if ($sections[$current]['name'] !== null && $level <= $sections[$current]['level']) {
-                    $sections[] = ['name' => null, 'level' => $level, 'lines' => [$line]];
+                    $sections[] = ['name' => null, 'heading' => '', 'level' => $level, 'lines' => [$line]];
 
                     continue;
                 }
@@ -105,19 +115,19 @@ class EpicDescription
         }
 
         return array_map(fn (array $section): array => [
-            'name' => $section['name'], 'text' => trim(implode("\n", $section['lines'])),
+            'name' => $section['name'], 'heading' => $section['heading'], 'text' => trim(implode("\n", $section['lines'])),
         ], $sections);
     }
 
     /**
-     * The rows of a table that has a column named Issue.
+     * The rows of a table that has a column named Issue, and the text around it.
      *
      * @param  list<string>  $names  What the other column may be called.
-     * @return list<array{issue: string, text: string}>
+     * @param  list<array{issue: string, text: string}>  $rows  Those of an earlier table, to add to.
+     * @return array{list<array{issue: string, text: string}>, string}
      */
-    private function table(string $text, array $names): array
+    private function table(string $text, array $names, array $rows): array
     {
-        $rows = [];
         $columns = null;
         $around = [];
 
@@ -151,15 +161,16 @@ class EpicDescription
             }
         }
 
-        if (trim(implode("\n", $around)) !== '') {
-            $this->unused[] = trim(implode("\n", $around));
-        }
-
-        return $rows;
+        return [$rows, trim(implode("\n", $around))];
     }
 
-    private function readSettings(string $text): void
+    /**
+     * Read the settings, and return the lines that are not one.
+     */
+    private function readSettings(string $text): string
     {
+        $rest = [];
+
         foreach (explode("\n", $text) as $line) {
             if (trim($line) === '') {
                 continue;
@@ -170,15 +181,17 @@ class EpicDescription
             $value = $isSetting ? trim(preg_replace('/^`([^`]*)`$/', '$1', trim($match[2])) ?? '') : '';
 
             if ($field === null) {
-                $this->unused[] = trim($line);
+                $rest[] = $line;
             } elseif ($field === 'time_cap_hours' && $value !== '') {
                 // An epic takes a time cap in whole hours, up to a week.
                 preg_match('/^(\d{1,3})\s*(?:h|hrs?|hours?)?\.?$/i', $value, $hours) === 1 && $hours[1] >= 1 && $hours[1] <= 168
                     ? $this->fields[$field] = (int) $hours[1]
-                    : $this->unused[] = trim($line);
+                    : $rest[] = $line;
             } elseif ($value !== '') {
                 $this->fields[$field] = $value;
             }
         }
+
+        return trim(implode("\n", $rest));
     }
 }

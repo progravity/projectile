@@ -44,7 +44,7 @@ class GetEpicTool extends ProjectileTool
                 'outcome', 'done_means', 'not_included', 'after_run', 'repository', 'branch', 'commit_message_form', 'time_cap_hours',
             ]),
             'milestones' => $epic->milestones->map(fn (Milestone $milestone): array => [
-                'id' => $milestone->public_id, 'name' => $milestone->name,
+                'id' => $milestone->public_id, 'name' => $milestone->name, 'description' => $milestone->description,
             ])->all(),
             'next' => $epic->nextIssue()?->identifier(),
             'run_order' => $rows->map(fn (EpicIssue $row): array => [

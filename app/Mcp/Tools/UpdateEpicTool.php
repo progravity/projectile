@@ -5,14 +5,15 @@ namespace App\Mcp\Tools;
 use App\Actions\Epics\AddMilestone;
 use App\Actions\Epics\ChangeEpicStatus;
 use App\Actions\Epics\RemoveMilestone;
-use App\Actions\Epics\RenameMilestone;
 use App\Actions\Epics\UpdateEpic;
+use App\Actions\Epics\UpdateMilestone;
 use App\Enums\EpicStatus;
 use App\Mcp\Input;
 use App\Mcp\Refusal;
 use App\Models\Epic;
 use App\Models\Milestone;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
@@ -26,7 +27,7 @@ class UpdateEpicTool extends ProjectileTool
         private UpdateEpic $updateEpic,
         private ChangeEpicStatus $changeStatus,
         private AddMilestone $addMilestone,
-        private RenameMilestone $renameMilestone,
+        private UpdateMilestone $updateMilestone,
         private RemoveMilestone $removeMilestone,
     ) {}
 
@@ -48,6 +49,7 @@ class UpdateEpicTool extends ProjectileTool
 
             'add_milestones' => $schema->array()->items($schema->string())->description('Names'),
             'rename_milestones' => $schema->array()->items($schema->object(['id' => $schema->string()->required(), 'name' => $schema->string()->required()])),
+            'describe_milestones' => $schema->array()->items($schema->object(['id' => $schema->string()->required(), 'description' => $schema->string()->required()]))->description('In Markdown. An empty one is removed'),
             'remove_milestones' => $schema->array()->items($schema->string())->description('Milestone IDs. Their issues stay'),
         ];
     }
@@ -69,7 +71,11 @@ class UpdateEpicTool extends ProjectileTool
         }
 
         foreach ($input->renames('rename_milestones') as $id => $name) {
-            $this->renameMilestone->handle($this->milestone($epic, $id), ['name' => $name]);
+            $this->updateMilestone->handle($this->milestone($epic, $id), ['name' => $name]);
+        }
+
+        foreach ($input->objects('describe_milestones') as $described) {
+            $this->updateMilestone->handle($this->milestone($epic, $described['id']), Arr::only($described, 'description'));
         }
 
         foreach ($input->strings('add_milestones') as $name) {

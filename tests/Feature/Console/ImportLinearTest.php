@@ -310,7 +310,7 @@ it('brings comments in oldest first, with their dates', function () {
 it('makes a project into an epic, by the sections of its description', function () {
     linearEpic('Local demo', ['content' => EPIC_DESCRIPTION]);
     $this->linear['projectMilestones'] = [
-        linearItem('second', ['name' => 'Advisor', 'description' => null, 'sortOrder' => 2.5, 'project' => ['id' => 'epic']]),
+        linearItem('second', ['name' => 'Advisor', 'description' => 'Ends with [CB-3](https://linear.app/p/issue/CB-3/x)', 'sortOrder' => 2.5, 'project' => ['id' => 'epic']]),
         linearItem('first', ['name' => 'Billing', 'description' => null, 'sortOrder' => 1, 'project' => ['id' => 'epic']]),
     ];
     foreach ([1, 3, 4, 5, 6, 8] as $number) {
@@ -321,13 +321,13 @@ it('makes a project into an epic, by the sections of its description', function 
 
     $epic = Epic::with(['project', 'milestones', 'runOrder.issue', 'runOrder.milestone', 'leftOut.issue'])->sole();
     expect($epic)->name->toBe('Local demo')->summary->toBe('In one line')->status->toBe(EpicStatus::InProgress)->reference()->toBe('CB/local-demo')
-        ->outcome->toBe("It works.\n\n### In detail\n\nReally.")
+        ->outcome->toBe("It works.\n\n### In detail\n\nReally.\n\n## Run order\n\nAfter row 1 it can be seen.")
         ->done_means->toBe('1. See CB-1.')
         ->not_included->toBe('* Hosting')
         ->after_run->toBe('1. Merge it.')
         ->repository->toBe('codebearing')->branch->toBe('epic/demo')
         ->commit_message_form->toBe('CB-22: <issue title>')->time_cap_hours->toBe(3)
-        ->and($epic->milestones->pluck('name')->all())->toBe(['Billing', 'Advisor'])
+        ->and($epic->milestones->pluck('description', 'name')->all())->toBe(['Billing' => null, 'Advisor' => 'Ends with CB-3'])
         ->and($epic->runOrder->map(fn (EpicIssue $row) => [$row->position, $row->issue->number, $row->delivers, $row->milestone?->name])->all())
         ->toBe([[1, 3, 'The base | and more', 'Advisor'], [2, 1, 'The page', null]])
         ->and($epic->leftOut->map(fn (EpicIssue $row) => [$row->issue->number, $row->left_out_reason])->all())
@@ -335,6 +335,46 @@ it('makes a project into an epic, by the sections of its description', function 
         ->and($output)->toContain('CB-99 does not exist in Linear', 'After row 1 it can be seen.', 'Epic Local demo of CB: CB-8')
         ->not->toContain('did not parse');
 });
+
+it('ends the outcome with the text that has no field, under its headings', function () {
+    linearEpic('Advisor', ['content' => "> Merged\n\n## Outcome\n\nIt works\n\n## Decided\n\n* Monthly only\n\n### Why\n\nSimpler\n\n## Run settings\n\n* Branch: `epic/advisor`\n* Time cap: soon\n* Ask first\n\n## Done means\n\nAll of it"]);
+
+    $output = importLinear();
+
+    expect(Epic::sole())->done_means->toBe('All of it')->branch->toBe('epic/advisor')->time_cap_hours->toBeNull()
+        ->outcome->toBe("It works\n\n> Merged\n\n## Decided\n\n* Monthly only\n\n### Why\n\nSimpler\n\n## Run settings\n\n* Time cap: soon\n* Ask first")
+        ->and($output)->toContain('added to the end of its outcome (3)');
+});
+
+it('imports only the teams it is given, and the others later', function () {
+    foreach (['Other' => 'OT', 'Third' => 'TH'] as $name => $key) {
+        $this->linear['teams'][] = linearItem($name, ['name' => $name, 'key' => $key]);
+        linearIssue(1, ['labels' => ['nodes' => [['id' => linearLabel("For {$name}")]]]], team: $name, prefix: $key);
+        linearDocument("Notes of {$name}", ['team' => ['id' => $name]]);
+    }
+    linearIssue(1);
+
+    $output = importLinear(options: ['--only' => ['cb, OT']]);
+
+    expect(Project::orderBy('prefix')->pluck('prefix')->all())->toBe(['CB', 'OT'])
+        ->and($this->account->labels()->where('name', 'like', 'For%')->pluck('name')->all())->toBe(['For Other'])
+        ->and(Document::pluck('title')->all())->toBe(['Notes of Other'])
+        ->and($output)->not->toContain('TH', 'cannot read');
+
+    importLinear(options: ['--only' => ['OT', 'TH']]);
+
+    expect(Project::orderBy('prefix')->pluck('prefix')->all())->toBe(['CB', 'OT', 'TH'])
+        ->and(imported('TH-1')->labels->pluck('name')->all())->toBe(['For Third']);
+});
+
+it('refuses a team there is not', function (string $only, string $message) {
+    expect(importLinear(1, ['--only' => [$only]]))->toContain($message);
+
+    $this->assertDatabaseEmpty('projects');
+})->with([
+    ['CB,XX', 'Linear has no team XX. It has: CB.'],
+    ['', 'Give --only the keys of the teams to import'],
+]);
 
 it('maps the status of an epic by its type', function (string $type, EpicStatus $status) {
     linearEpic('Demo', type: $type);

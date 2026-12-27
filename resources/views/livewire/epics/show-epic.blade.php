@@ -32,18 +32,19 @@
             <flux:heading level="2">{{ __('Milestones') }}</flux:heading>
 
             @foreach ($epic->milestones as $item)
-                <form wire:key="milestone-{{ $item->public_id }}" wire:submit="renameMilestone('{{ $item->public_id }}')">
+                <form wire:key="milestone-{{ $item->public_id }}" wire:submit="saveMilestone('{{ $item->public_id }}')" class="space-y-2">
+                    <flux:input wire:model="milestoneForms.{{ $item->public_id }}.name" :label="__('Name')" />
+                    <flux:textarea wire:model="milestoneForms.{{ $item->public_id }}.description" :label="__('Description (optional)')" rows="3" />
                     <div class="flex gap-2">
-                        <flux:input wire:model="milestoneNames.{{ $item->public_id }}" :aria-label="__('Milestone name')" />
-                        <flux:button type="submit">{{ __('Rename') }}</flux:button>
-                        <flux:button type="button" variant="danger" wire:click="removeMilestone('{{ $item->public_id }}')" wire:confirm="{{ __('Remove this milestone? Its issues will have no milestone.') }}">{{ __('Remove') }}</flux:button>
+                        <flux:button type="submit" size="sm">{{ __('Save milestone') }}</flux:button>
+                        <flux:button type="button" size="sm" variant="danger" wire:click="removeMilestone('{{ $item->public_id }}')" wire:confirm="{{ __('Remove this milestone? Its issues will have no milestone.') }}">{{ __('Remove') }}</flux:button>
                     </div>
-                    <flux:error name="milestoneNames.{{ $item->public_id }}.name" />
                 </form>
             @endforeach
 
             <form wire:submit="addMilestone" class="space-y-2">
                 <flux:input wire:model="milestoneForm.name" :label="__('New milestone')" />
+                <flux:textarea wire:model="milestoneForm.description" :label="__('Description (optional)')" rows="3" />
                 <flux:button type="submit" size="sm">{{ __('Add milestone') }}</flux:button>
             </form>
         </section>
@@ -104,7 +105,12 @@
                         <flux:heading level="2">{{ __('Milestones') }}</flux:heading>
                         <ul class="space-y-1">
                             @foreach ($epic->milestones as $item)
-                                <li wire:key="milestone-{{ $item->public_id }}">{{ $item->name }}</li>
+                                <li wire:key="milestone-{{ $item->public_id }}">
+                                    {{ $item->name }}
+                                    @if ($item->description)
+                                        <x-markdown :text="$item->description" />
+                                    @endif
+                                </li>
                             @endforeach
                         </ul>
                     </section>
