@@ -68,7 +68,7 @@ class AddIssueNeed
 
             $seen = [...$seen, ...$next];
             $next = array_values(array_diff(
-                DB::table('issue_needs')->whereIn('issue_id', $next)->distinct()->pluck('needed_issue_id')
+                DB::table('issue_need')->whereIn('issue_id', $next)->distinct()->pluck('needed_issue_id')
                     ->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all(),
                 $seen,
             ));

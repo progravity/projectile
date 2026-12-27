@@ -49,6 +49,7 @@ it('gets a project with its domains, epics and documents', function () {
     $document = Document::factory()->for($project)->for($this->account)->create(['title' => 'Decisions', 'body' => 'Not sent']);
 
     expect(readTool($this->integration, GetProjectTool::class, ['project' => 'cb']))->toBe([
+        'id' => $project->public_id,
         'prefix' => 'CB',
         'name' => $project->name,
         'description' => 'What it is',

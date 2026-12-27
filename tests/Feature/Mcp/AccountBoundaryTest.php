@@ -36,6 +36,8 @@ beforeEach(function () {
         'domain' => Domain::factory()->for($project)->create(['name' => 'Secret domain'])->public_id,
         'milestone' => app(AddMilestone::class)->handle($epic, ['name' => 'Secret milestone'])->public_id,
     ];
+    $this->other['project'] = $project->public_id;
+    $this->other['issue'] = $project->issues()->sole()->public_id;
     $this->other['followUp'] = FollowUp::factory()->for($project)->create(['text' => 'Secret text'])->public_id;
     $this->otherAccount = $project->account;
 });
@@ -60,11 +62,13 @@ function reachingCalls(): array
 {
     return [
         'get_project' => [Tools\GetProjectTool::class, ['project' => 'SEC']],
+        'get_project by ID' => [Tools\GetProjectTool::class, ['project' => ':project']],
         'list_issues by project' => [Tools\ListIssuesTool::class, ['project' => 'SEC']],
         'list_issues by epic' => [Tools\ListIssuesTool::class, ['epic' => 'SEC/secret-epic']],
         'list_issues by label' => [Tools\ListIssuesTool::class, ['label' => ':label']],
         'list_issues by domain' => [Tools\ListIssuesTool::class, ['domain' => ':domain']],
         'get_issue' => [Tools\GetIssueTool::class, ['issue' => 'SEC-1', 'with' => ['comments', 'runs']]],
+        'get_issue by ID' => [Tools\GetIssueTool::class, ['issue' => ':issue']],
         'get_epic' => [Tools\GetEpicTool::class, ['epic' => 'SEC/secret-epic']],
         'get_next_issue' => [Tools\GetNextIssueTool::class, ['epic' => 'SEC/secret-epic']],
         'list_documents' => [Tools\ListDocumentsTool::class, ['project' => 'SEC']],
@@ -82,6 +86,7 @@ function reachingCalls(): array
         'update_issue with its issue' => [Tools\UpdateIssueTool::class, ['issue' => 'OWN-1', 'needs' => ['SEC-1']]],
         'update_issue adding its issue' => [Tools\UpdateIssueTool::class, ['issue' => 'OWN-1', 'add_needs' => ['SEC-1']]],
         'update_issue removing its issue' => [Tools\UpdateIssueTool::class, ['issue' => 'OWN-1', 'remove_needs' => ['SEC-1']]],
+        'update_issue adding its issue by ID' => [Tools\UpdateIssueTool::class, ['issue' => 'OWN-1', 'add_needs' => [':issue']]],
         'add_agent_note' => [Tools\AddAgentNoteTool::class, ['issue' => 'SEC-1', 'note' => 'Mine']],
         'add_comment' => [Tools\AddCommentTool::class, ['issue' => 'SEC-1', 'body' => 'Mine']],
         'create_epic' => [Tools\CreateEpicTool::class, ['project' => 'SEC', 'name' => 'Mine', 'summary' => 'Mine']],
@@ -92,6 +97,8 @@ function reachingCalls(): array
         'edit_text of an issue' => [Tools\EditTextTool::class, ['on' => 'SEC-1', 'part' => 'description', 'action' => 'append', 'text' => 'Mine']],
         'edit_text of an epic' => [Tools\EditTextTool::class, ['on' => 'SEC/secret-epic', 'part' => 'outcome', 'action' => 'append', 'text' => 'Mine']],
         'edit_text of a project' => [Tools\EditTextTool::class, ['on' => 'SEC', 'part' => 'description', 'action' => 'append', 'text' => 'Mine']],
+        'edit_text of an issue by ID' => [Tools\EditTextTool::class, ['on' => ':issue', 'part' => 'description', 'action' => 'append', 'text' => 'Mine']],
+        'edit_text of a project by ID' => [Tools\EditTextTool::class, ['on' => ':project', 'part' => 'description', 'action' => 'append', 'text' => 'Mine']],
         'edit_text of a document' => [Tools\EditTextTool::class, ['on' => ':document', 'part' => 'body', 'action' => 'append', 'text' => 'Mine']],
         'start_run on an epic' => [Tools\StartRunTool::class, ['on' => 'SEC/secret-epic', 'model' => 'Mine']],
         'start_run on an issue' => [Tools\StartRunTool::class, ['on' => 'SEC-1', 'model' => 'Mine']],

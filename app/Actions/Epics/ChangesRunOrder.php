@@ -62,7 +62,7 @@ trait ChangesRunOrder
         $issueIds = array_values($issueIds);
         $places = array_flip($issueIds);
 
-        $broken = DB::table('issue_needs')
+        $broken = DB::table('issue_need')
             ->whereIn('issue_id', $issueIds)->whereIn('needed_issue_id', $issueIds)
             ->orderBy('issue_id')->orderBy('needed_issue_id')
             ->get()
@@ -77,7 +77,13 @@ trait ChangesRunOrder
             ]);
         }
 
-        foreach ($epic->epicIssues()->whereIn('issue_id', $issueIds)->get() as $row) {
+        $moved = $epic->epicIssues()->whereIn('issue_id', $issueIds)->get()
+            ->reject(fn (EpicIssue $row): bool => $row->position === $places[$row->issue_id] + 1);
+
+        // No two rows may share a position, even in between, so every row that moves lets go of its own first.
+        $epic->epicIssues()->whereKey($moved->modelKeys())->update(['position' => null]);
+
+        foreach ($moved as $row) {
             $row->position = $places[$row->issue_id] + 1;
             $row->save();
         }

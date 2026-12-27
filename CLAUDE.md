@@ -18,8 +18,8 @@ everything that passes between them.
 - PHP 8.5. American English in code, copy and docs.
 - Data belongs to an account. `account_id` is the key, not `user_id`.
 - URLs and tools use a project's prefix and an issue's identifier, such as
-  `CB-24`. Anything else that appears in one uses a public ID from the Auth
-  package (`HasPublicId`).
+  `CB-24`, and also accept the public ID of either. Anything else that appears
+  in one uses a public ID from the Auth package (`HasPublicId`).
 - Date and time columns end in `_at`.
 - Until the app has real data, change the original create migration instead of
   adding a migration that alters it.

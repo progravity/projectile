@@ -110,7 +110,7 @@ class IssueFacts
      */
     private function setNeeds(Issue $issue, array $identifiers): void
     {
-        $wanted = $this->normalize($identifiers);
+        $wanted = $this->identifiers($issue, $identifiers);
         $current = $issue->needs()->with('project')->get()->map(fn (Issue $needed): string => $needed->identifier())->all();
 
         $this->changeNeeds($issue, array_diff($wanted, $current), array_diff($current, $wanted));
@@ -122,10 +122,10 @@ class IssueFacts
      */
     private function changeNeeds(Issue $issue, array $add, array $remove): void
     {
-        $add = $this->normalize($add);
+        $add = $this->identifiers($issue, $add);
 
         // One that is both added and removed ends up needed, as with labels.
-        foreach (array_diff($this->normalize($remove), $add) as $identifier) {
+        foreach (array_diff($this->identifiers($issue, $remove), $add) as $identifier) {
             $this->removeNeed->handle($issue, $identifier);
         }
 
@@ -135,11 +135,21 @@ class IssueFacts
     }
 
     /**
-     * @param  array<int, string>  $identifiers
+     * The identifiers of the issues named, by identifier or public ID, so that
+     * the same issue is always named the same way. One that is not in the
+     * project is left as it is, for the action to refuse.
+     *
+     * @param  array<int, string>  $names
      * @return array<int, string>
      */
-    private function normalize(array $identifiers): array
+    private function identifiers(Issue $issue, array $names): array
     {
-        return array_map(fn (string $identifier): string => Str::upper(trim($identifier)), $identifiers);
+        return array_map(function (string $name) use ($issue): string {
+            $name = trim($name);
+
+            return str_contains($name, '_')
+                ? $issue->project->issues()->identifiedBy($name)->first()?->identifier() ?? $name
+                : Str::upper($name);
+        }, $names);
     }
 }

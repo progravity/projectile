@@ -33,7 +33,7 @@ class ProjectileServer extends Server
 
         To run an epic: read it, start_run, then for each issue get_next_issue, start_entry, do the work, end_entry. Then write_pick_up_here and end_run.
 
-        Domains, labels, milestones, documents and runs go by ID. Empty fields are left out of replies. Texts are Markdown; change part of one with edit_text.
+        A tool that takes a project or an issue also takes its ID, which get_project and get_issue show. Domains, labels, milestones, documents and runs go by ID only. Empty fields are left out of replies. Texts are Markdown; change part of one with edit_text.
         MARKDOWN;
 
     /**

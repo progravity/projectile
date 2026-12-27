@@ -8,11 +8,14 @@ use Illuminate\Support\Facades\DB;
 it('makes the integrations there already are Planners, and a new one a Builder', function () {
     $account = User::factory()->withAccount()->create()->currentAccount;
     $migration = require database_path('migrations/2026_12_28_100000_add_role_and_model_to_integrations_table.php');
+    $rules = require database_path('migrations/2026_12_29_100005_refuse_impossible_rows.php');
+    $rules->down();
     $migration->down();
     $add = fn (string $name) => DB::table('integrations')->insert(['public_id' => $name, 'account_id' => $account->id, 'name' => $name]);
     $add('Before');
 
     $migration->up();
+    $rules->up();
     $add('After');
 
     expect(Integration::query()->orderBy('name')->pluck('role', 'name')->all())

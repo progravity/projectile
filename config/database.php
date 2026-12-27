@@ -61,6 +61,8 @@ return [
             'engine' => null,
             // A read after taking a lock must see what the lock was waiting for.
             'isolation_level' => 'READ COMMITTED',
+            // The app writes times in UTC, and MySQL would take them to be in the server's time zone.
+            'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ], fn ($value) => $value !== null) : [],

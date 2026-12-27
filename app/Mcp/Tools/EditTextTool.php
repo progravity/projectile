@@ -77,7 +77,8 @@ class EditTextTool extends ProjectileTool
     {
         return match (true) {
             str_contains($on, '/') => $this->epic($on),
-            str_contains($on, '-') => $this->issue($on),
+            str_starts_with(trim($on), 'project_') => $this->project($on),
+            str_contains($on, '-'), str_starts_with(trim($on), 'issue_') => $this->issue($on),
             str_contains($on, '_') => $this->document($on),
             default => $this->project($on),
         };

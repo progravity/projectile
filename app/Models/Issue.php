@@ -18,12 +18,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
+use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 use LogicException;
 
 /**
- * Known outside the application by its identifier, such as CB-24.
+ * Known outside the application by its identifier, such as CB-24, or by its
+ * public ID.
  *
  * @property int $id
+ * @property string $public_id
  * @property int $account_id
  * @property int $project_id
  * @property int $number
@@ -48,7 +51,12 @@ use LogicException;
 class Issue extends Model
 {
     /** @use HasFactory<IssueFactory> */
-    use HasByline, HasFactory, RecordsChanges;
+    use HasByline, HasFactory, HasPublicId, RecordsChanges;
+
+    public function publicIdPrefix(): string
+    {
+        return 'issue';
+    }
 
     protected static function booted(): void
     {
@@ -115,14 +123,20 @@ class Issue extends Model
     }
 
     /**
-     * Limit the query to the issue with this identifier. The query must
-     * already be limited to an account, since prefixes repeat across accounts.
+     * Limit the query to the issue with this identifier or public ID. The query
+     * must already be limited to an account, since prefixes repeat across accounts.
      *
      * @param  Builder<Issue>  $query
      */
     #[Scope]
     protected function identifiedBy(Builder $query, string $identifier): void
     {
+        if (str_contains($identifier, '_')) {
+            $query->where('public_id', $identifier);
+
+            return;
+        }
+
         if (preg_match('/\A([A-Z]{2,5})-([1-9][0-9]{0,8})\z/', Str::upper($identifier), $parts) !== 1) {
             $query->whereRaw('1 = 0');
 
@@ -215,21 +229,22 @@ class Issue extends Model
     }
 
     /**
-     * @return BelongsToMany<Label, $this>
+     * @return BelongsToMany<Label, $this, AccountLink>
      */
     public function labels(): BelongsToMany
     {
-        return $this->belongsToMany(Label::class)->orderBy('labels.id');
+        return $this->belongsToMany(Label::class)->using(AccountLink::class)->orderBy('labels.id');
     }
 
     /**
      * The issues this one needs finished first.
      *
-     * @return BelongsToMany<Issue, $this>
+     * @return BelongsToMany<Issue, $this, AccountLink>
      */
     public function needs(): BelongsToMany
     {
-        return $this->belongsToMany(Issue::class, 'issue_needs', 'issue_id', 'needed_issue_id')->orderBy('number');
+        return $this->belongsToMany(Issue::class, 'issue_need', 'issue_id', 'needed_issue_id')
+            ->using(AccountLink::class)->orderBy('number');
     }
 
     /**

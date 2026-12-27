@@ -43,13 +43,12 @@ class AddIssueToEpic
             $row = $epic->epicIssues()->make($validated);
             $row->account_id = $epic->account_id;
             $row->issue()->associate($issue);
-            $row->position = count($order);
             $row->save();
 
             $this->saveOrder($epic, $order, 'issue');
             Change::record($epic, __('added :issue to the run order', ['issue' => $row->issue->identifier()]));
 
-            return $row;
+            return $row->refresh();
         });
     }
 }

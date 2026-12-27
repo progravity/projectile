@@ -37,6 +37,7 @@ class GetIssueTool extends ProjectileTool
         $place = $issue->epicIssue;
 
         return [
+            'id' => $issue->public_id,
             'issue' => $issue->identifier(),
             'title' => $issue->title,
             'status' => $issue->status->kind->value,

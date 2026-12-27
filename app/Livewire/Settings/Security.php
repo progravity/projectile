@@ -4,8 +4,10 @@ namespace App\Livewire\Settings;
 
 use App\Concerns\PasswordValidationRules;
 use App\Livewire\Concerns\RequiresSignedInUser;
+use App\Models\Passkey;
 use Exception;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
@@ -56,7 +58,7 @@ class Security extends Component
     public bool $canManagePasskeys;
 
     /**
-     * @var array<int, array{id: int, name: string, authenticator: string|null, created_at_diff: string|null, last_used_at_diff: string|null}>
+     * @var array<int, array{id: string, name: string, authenticator: string|null, created_at_diff: string|null, last_used_at_diff: string|null}>
      */
     #[Locked]
     public array $passkeys = [];
@@ -64,7 +66,7 @@ class Security extends Component
     public bool $showDeleteModal = false;
 
     #[Locked]
-    public ?int $deletingPasskeyId = null;
+    public ?string $deletingPasskeyId = null;
 
     #[Locked]
     public string $deletingPasskeyName = '';
@@ -122,12 +124,12 @@ class Security extends Component
      */
     public function loadPasskeys(): void
     {
-        $this->passkeys = $this->user()->passkeys()
-            ->select(['id', 'name', 'credential', 'created_at', 'last_used_at'])
+        $this->passkeys = $this->userPasskeys()
+            ->select(['public_id', 'name', 'credential', 'created_at', 'last_used_at'])
             ->latest()
             ->get()
-            ->map(fn ($passkey) => [
-                'id' => $passkey->id,
+            ->map(fn (Passkey $passkey): array => [
+                'id' => $passkey->public_id,
                 'name' => $passkey->name,
                 'authenticator' => $passkey->authenticator,
                 'created_at_diff' => $passkey->created_at?->diffForHumans(),
@@ -137,13 +139,21 @@ class Security extends Component
     }
 
     /**
+     * @return Builder<Passkey>
+     */
+    private function userPasskeys(): Builder
+    {
+        return Passkey::query()->where('user_id', $this->user()->id);
+    }
+
+    /**
      * Show the delete confirmation modal.
      */
-    public function confirmDelete(int $passkeyId): void
+    public function confirmDelete(string $passkeyId): void
     {
-        $passkey = $this->user()->passkeys()->findOrFail($passkeyId);
+        $passkey = $this->userPasskeys()->where('public_id', $passkeyId)->firstOrFail();
 
-        $this->deletingPasskeyId = $passkey->id;
+        $this->deletingPasskeyId = $passkey->public_id;
         $this->deletingPasskeyName = $passkey->name;
         $this->showDeleteModal = true;
     }
@@ -158,7 +168,7 @@ class Security extends Component
         }
 
         $user = $this->user();
-        $passkey = $user->passkeys()->findOrFail($this->deletingPasskeyId);
+        $passkey = $this->userPasskeys()->where('public_id', $this->deletingPasskeyId)->firstOrFail();
 
         $deletePasskey($user, $passkey);
 

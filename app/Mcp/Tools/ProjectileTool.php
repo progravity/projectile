@@ -113,12 +113,18 @@ abstract class ProjectileTool extends Tool
         return $this->integration;
     }
 
-    protected function project(string $prefix): Project
+    /**
+     * A project by its prefix or its public ID.
+     */
+    protected function project(string $identifier): Project
     {
-        return $this->account()->projects()->where('prefix', Str::upper(trim($prefix)))->first()
-            ?? throw new Refusal("There is no project {$prefix}. list_projects shows the prefixes.");
+        return $this->account()->projects()->identifiedBy(trim($identifier))->first()
+            ?? throw new Refusal("There is no project {$identifier}. list_projects shows the prefixes.");
     }
 
+    /**
+     * An issue by its identifier or its public ID.
+     */
     protected function issue(string $identifier): Issue
     {
         return $this->account()->issues()->identifiedBy(trim($identifier))->first()

@@ -1,7 +1,7 @@
 # Database schema
 
 Every table, from the live local database (MySQL 8.4) after the migration
-`2026_12_28_100005`. A fresh database built from the migrations is identical.
+`2026_12_29_100005`. A fresh database built from the migrations is identical.
 
 - Every `id` is an internal key and is never shown. A `public_id` is a prefix,
   an underscore, 18 random characters and 2 check characters.
@@ -10,15 +10,22 @@ Every table, from the live local database (MySQL 8.4) after the migration
 - `author_type` and `author_id` together name a `user` or an `integration`.
   `subject_type` and `subject_id` name the record a change is about. The database
   cannot put a foreign key on either pair.
-- Kinds, roles, results and other fixed choices are text. The code limits them,
-  not the database.
+- “In the same account” means the foreign key also matches `account_id`, so the
+  database refuses a row that names a record of another account. That is what the
+  unique (`id`, `account_id`) of a parent is for. A link that is emptied has two
+  keys: one that empties it, and one that matches the account. The database does
+  not check that an issue’s domain or milestone is of its own project or epic.
+- Kinds, roles, results and statuses are text, and “Checks” lists the values the
+  database takes, compared exactly. A new value needs a migration that changes
+  the check. On SQLite the checks are triggers, which are lost when Laravel
+  rebuilds the table to change it: a migration that does so must add them again.
+- The connection’s time zone is UTC, so a `timestamp` holds the time the app wrote.
 
 ## How the tables relate
 
 Laravel’s own tables are left out, and so are links from an author or a
-subject. Every table of Projectile’s own except `issue_label` and `issue_needs`
-also has an `account_id`. The diagram draws it only where the table hangs
-directly from the account.
+subject. Every table of Projectile’s own also has an `account_id`. The diagram
+draws it only where the table hangs directly from the account.
 
 ```mermaid
 erDiagram
@@ -49,8 +56,8 @@ erDiagram
     issues ||--o{ comments : ""
     issues ||--o{ issue_label : ""
     labels ||--o{ issue_label : ""
-    issues ||--o{ issue_needs : "needs"
-    issues ||--o{ issue_needs : "is needed by"
+    issues ||--o{ issue_need : "needs"
+    issues ||--o{ issue_need : "is needed by"
 
     epics ||--o{ milestones : ""
     epics ||--o{ epic_issues : ""
@@ -76,11 +83,12 @@ erDiagram
 
 ### projects
 
-An app or product. Known by its prefix.
+An app or product. Known by its prefix, or by its public ID.
 
 | Column | Type | Null | Refers to |
 | --- | --- | --- | --- |
 | `id` | bigint unsigned | no |  |
+| `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
 | `name` | varchar(255) | no |  |
 | `prefix` | varchar(5) | no |  |
@@ -90,7 +98,7 @@ An app or product. Known by its prefix.
 | `workflow_facts` | json | yes |  |
 
 - Primary key: `id`
-- Unique: (`account_id`, `prefix`)
+- Unique: (`account_id`, `prefix`); (`id`, `account_id`); `public_id`
 
 ### domains
 
@@ -101,14 +109,14 @@ A part of a project that an issue can belong to.
 | `id` | bigint unsigned | no |  |
 | `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | no | `projects.id`, deleted with it |
+| `project_id` | bigint unsigned | no | `projects.id` in the same account, deleted with it |
 | `name` | varchar(50) | no |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: (`project_id`, `name`); `public_id`
-- Indexes: `account_id`
+- Unique: (`id`, `account_id`); (`project_id`, `name`); `public_id`
+- Indexes: `account_id`; (`project_id`, `account_id`)
 
 ### statuses
 
@@ -124,7 +132,8 @@ An account’s six issue statuses. The kind is fixed and the name can change.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: (`account_id`, `kind`)
+- Unique: (`account_id`, `kind`); (`id`, `account_id`)
+- Checks: `kind` is `backlog`, `todo`, `in_progress`, `in_review`, `done` or `canceled`
 
 ### labels
 
@@ -141,23 +150,25 @@ An account’s issue labels, some of them in a group that allows one per issue.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: (`account_id`, `name`); `public_id`
+- Unique: (`account_id`, `name`); (`id`, `account_id`); `public_id`
 
 ### issues
 
-One unit of work. Known by its project’s prefix and its number, such as CB-24.
+One unit of work. Known by its project’s prefix and its number, such as CB-24,
+or by its public ID.
 
 | Column | Type | Null | Refers to |
 | --- | --- | --- | --- |
 | `id` | bigint unsigned | no |  |
+| `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | no | `projects.id`, deleted with it |
+| `project_id` | bigint unsigned | no | `projects.id` in the same account, deleted with it |
 | `number` | int unsigned | no |  |
 | `title` | varchar(255) | no |  |
 | `description` | longtext | yes |  |
 | `agent_notes` | longtext | yes |  |
-| `status_id` | bigint unsigned | no | `statuses.id`, blocks its deletion |
-| `domain_id` | bigint unsigned | yes | `domains.id`, emptied when it is deleted |
+| `status_id` | bigint unsigned | no | `statuses.id` in the same account, blocks its deletion |
+| `domain_id` | bigint unsigned | yes | `domains.id` in the same account, emptied when it is deleted |
 | `is_ready` | boolean, default false | no |  |
 | `author_type` | varchar(255) | no |  |
 | `author_id` | bigint unsigned | no | the author, by `author_type`, no foreign key |
@@ -166,8 +177,8 @@ One unit of work. Known by its project’s prefix and its number, such as CB-24.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: (`project_id`, `number`)
-- Indexes: `account_id`; (`author_type`, `author_id`); `domain_id`; `status_id`
+- Unique: (`id`, `account_id`); (`project_id`, `number`); `public_id`
+- Indexes: `account_id`; (`author_type`, `author_id`); (`domain_id`, `account_id`); (`project_id`, `account_id`); (`status_id`, `account_id`)
 
 ### issue_label
 
@@ -175,23 +186,26 @@ Which labels an issue has.
 
 | Column | Type | Null | Refers to |
 | --- | --- | --- | --- |
-| `issue_id` | bigint unsigned | no | `issues.id`, deleted with it |
-| `label_id` | bigint unsigned | no | `labels.id`, deleted with it |
+| `account_id` | bigint unsigned | no | the account of both, by the keys below |
+| `issue_id` | bigint unsigned | no | `issues.id` in the same account, deleted with it |
+| `label_id` | bigint unsigned | no | `labels.id` in the same account, deleted with it |
 
 - Primary key: (`issue_id`, `label_id`)
-- Indexes: `label_id`
+- Indexes: (`issue_id`, `account_id`); (`label_id`, `account_id`)
 
-### issue_needs
+### issue_need
 
 Which issues an issue needs finished first.
 
 | Column | Type | Null | Refers to |
 | --- | --- | --- | --- |
-| `issue_id` | bigint unsigned | no | `issues.id`, deleted with it |
-| `needed_issue_id` | bigint unsigned | no | `issues.id`, deleted with it |
+| `account_id` | bigint unsigned | no | the account of both, by the keys below |
+| `issue_id` | bigint unsigned | no | `issues.id` in the same account, deleted with it |
+| `needed_issue_id` | bigint unsigned | no | `issues.id` in the same account, deleted with it |
 
 - Primary key: (`issue_id`, `needed_issue_id`)
-- Indexes: `needed_issue_id`
+- Indexes: (`issue_id`, `account_id`); (`needed_issue_id`, `account_id`)
+- Checks: `issue_id` is not `needed_issue_id`
 
 ### comments
 
@@ -201,7 +215,7 @@ A comment on an issue.
 | --- | --- | --- | --- |
 | `id` | bigint unsigned | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `issue_id` | bigint unsigned | no | `issues.id`, deleted with it |
+| `issue_id` | bigint unsigned | no | `issues.id` in the same account, deleted with it |
 | `author_type` | varchar(255) | no |  |
 | `author_id` | bigint unsigned | no | the author, by `author_type`, no foreign key |
 | `author_model` | varchar(100) | yes |  |
@@ -210,7 +224,7 @@ A comment on an issue.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Indexes: `account_id`; (`author_type`, `author_id`); `issue_id`
+- Indexes: `account_id`; (`author_type`, `author_id`); (`issue_id`, `account_id`)
 
 ### documents
 
@@ -221,7 +235,7 @@ A Markdown page of a project, or of the whole account when it has no project.
 | `id` | bigint unsigned | no |  |
 | `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | yes | `projects.id`, deleted with it |
+| `project_id` | bigint unsigned | yes | `projects.id` in the same account, deleted with it |
 | `author_type` | varchar(255) | no |  |
 | `author_id` | bigint unsigned | no | the author, by `author_type`, no foreign key |
 | `author_model` | varchar(100) | yes |  |
@@ -233,7 +247,7 @@ A Markdown page of a project, or of the whole account when it has no project.
 
 - Primary key: `id`
 - Unique: `public_id`
-- Indexes: `account_id`; (`author_type`, `author_id`); `project_id`
+- Indexes: `account_id`; (`author_type`, `author_id`); (`project_id`, `account_id`)
 
 ### epics
 
@@ -244,7 +258,7 @@ Several issues with one outcome, and the settings for running them.
 | `id` | bigint unsigned | no |  |
 | `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | no | `projects.id`, deleted with it |
+| `project_id` | bigint unsigned | no | `projects.id` in the same account, deleted with it |
 | `author_type` | varchar(255) | no |  |
 | `author_id` | bigint unsigned | no | the author, by `author_type`, no foreign key |
 | `author_model` | varchar(100) | yes |  |
@@ -264,8 +278,9 @@ Several issues with one outcome, and the settings for running them.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: (`project_id`, `slug`); `public_id`
-- Indexes: `account_id`; (`author_type`, `author_id`)
+- Unique: (`id`, `account_id`); (`project_id`, `slug`); `public_id`
+- Indexes: `account_id`; (`author_type`, `author_id`); (`project_id`, `account_id`)
+- Checks: `status` is `planned`, `in_progress`, `completed` or `canceled`
 
 ### milestones
 
@@ -276,14 +291,14 @@ A named part of an epic.
 | `id` | bigint unsigned | no |  |
 | `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `epic_id` | bigint unsigned | no | `epics.id`, deleted with it |
+| `epic_id` | bigint unsigned | no | `epics.id` in the same account, deleted with it |
 | `name` | varchar(100) | no |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: (`epic_id`, `name`); `public_id`
-- Indexes: `account_id`
+- Unique: (`epic_id`, `name`); (`id`, `account_id`); `public_id`
+- Indexes: `account_id`; (`epic_id`, `account_id`)
 
 ### epic_issues
 
@@ -293,9 +308,9 @@ An issue’s place in its epic: a row in the run order when it has a position, o
 | --- | --- | --- | --- |
 | `id` | bigint unsigned | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `epic_id` | bigint unsigned | no | `epics.id`, deleted with it |
-| `issue_id` | bigint unsigned | no | `issues.id`, deleted with it |
-| `milestone_id` | bigint unsigned | yes | `milestones.id`, emptied when it is deleted |
+| `epic_id` | bigint unsigned | no | `epics.id` in the same account, deleted with it |
+| `issue_id` | bigint unsigned | no | `issues.id` in the same account, deleted with it |
+| `milestone_id` | bigint unsigned | yes | `milestones.id` in the same account, emptied when it is deleted |
 | `position` | int unsigned | yes |  |
 | `delivers` | varchar(255) | yes |  |
 | `left_out_reason` | varchar(255) | yes |  |
@@ -303,8 +318,8 @@ An issue’s place in its epic: a row in the run order when it has a position, o
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: `issue_id`
-- Indexes: `account_id`; (`epic_id`, `position`); `milestone_id`
+- Unique: (`epic_id`, `position`); `issue_id`
+- Indexes: `account_id`; (`epic_id`, `account_id`); (`issue_id`, `account_id`); (`milestone_id`, `account_id`)
 
 ### runs
 
@@ -315,9 +330,9 @@ One session of work on an epic or on a single issue.
 | `id` | bigint unsigned | no |  |
 | `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | no | `projects.id`, deleted with it |
-| `epic_id` | bigint unsigned | yes | `epics.id`, deleted with it |
-| `issue_id` | bigint unsigned | yes | `issues.id`, deleted with it |
+| `project_id` | bigint unsigned | no | `projects.id` in the same account, deleted with it |
+| `epic_id` | bigint unsigned | yes | `epics.id` in the same account, deleted with it |
+| `issue_id` | bigint unsigned | yes | `issues.id` in the same account, deleted with it |
 | `author_type` | varchar(255) | no |  |
 | `author_id` | bigint unsigned | no | the author, by `author_type`, no foreign key |
 | `model` | varchar(100) | no |  |
@@ -334,8 +349,9 @@ One session of work on an epic or on a single issue.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: `public_id`
-- Indexes: `account_id`; (`author_type`, `author_id`); `epic_id`; `issue_id`; `project_id`
+- Unique: (`id`, `account_id`); `public_id`
+- Indexes: `account_id`; (`author_type`, `author_id`); (`epic_id`, `account_id`); (`issue_id`, `account_id`); (`project_id`, `account_id`)
+- Checks: exactly one of `epic_id` and `issue_id` is set; `result` is `running`, `finished`, `reached_time_cap` or `stopped`
 
 ### run_entries
 
@@ -345,8 +361,8 @@ What a run did on one issue.
 | --- | --- | --- | --- |
 | `id` | bigint unsigned | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `run_id` | bigint unsigned | no | `runs.id`, deleted with it |
-| `issue_id` | bigint unsigned | no | `issues.id`, deleted with it |
+| `run_id` | bigint unsigned | no | `runs.id` in the same account, deleted with it |
+| `issue_id` | bigint unsigned | no | `issues.id` in the same account, deleted with it |
 | `outcome` | varchar(20) | yes |  |
 | `commit` | varchar(64) | yes |  |
 | `checks_passed` | boolean | yes |  |
@@ -361,7 +377,8 @@ What a run did on one issue.
 
 - Primary key: `id`
 - Unique: (`run_id`, `issue_id`)
-- Indexes: `account_id`; `issue_id`
+- Indexes: `account_id`; (`issue_id`, `account_id`); (`run_id`, `account_id`)
+- Checks: `outcome` is empty, or `closed`, `needs_review`, `set_aside` or `stopped`
 
 ### follow_ups
 
@@ -372,10 +389,10 @@ Something to do later, noted in a project. Open until closed_at is set.
 | `id` | bigint unsigned | no |  |
 | `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | no | `projects.id`, deleted with it |
-| `run_id` | bigint unsigned | yes | `runs.id`, emptied when it is deleted |
-| `issue_id` | bigint unsigned | yes | `issues.id`, emptied when it is deleted |
-| `became_issue_id` | bigint unsigned | yes | `issues.id`, emptied when it is deleted |
+| `project_id` | bigint unsigned | no | `projects.id` in the same account, deleted with it |
+| `run_id` | bigint unsigned | yes | `runs.id` in the same account, emptied when it is deleted |
+| `issue_id` | bigint unsigned | yes | `issues.id` in the same account, emptied when it is deleted |
+| `became_issue_id` | bigint unsigned | yes | `issues.id` in the same account, emptied when it is deleted |
 | `author_type` | varchar(255) | no |  |
 | `author_id` | bigint unsigned | no | the author, by `author_type`, no foreign key |
 | `author_model` | varchar(100) | yes |  |
@@ -385,8 +402,8 @@ Something to do later, noted in a project. Open until closed_at is set.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: `public_id`
-- Indexes: `account_id`; (`author_type`, `author_id`); `became_issue_id`; `issue_id`; (`project_id`, `closed_at`); `run_id`
+- Unique: `became_issue_id`; `public_id`
+- Indexes: `account_id`; (`author_type`, `author_id`); (`became_issue_id`, `account_id`); (`issue_id`, `account_id`); (`project_id`, `account_id`); (`project_id`, `closed_at`); (`run_id`, `account_id`)
 
 ### pick_up_lists
 
@@ -396,7 +413,7 @@ Who last wrote a project’s Pick up here, and when.
 | --- | --- | --- | --- |
 | `id` | bigint unsigned | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | no | `projects.id`, deleted with it |
+| `project_id` | bigint unsigned | no | `projects.id` in the same account, deleted with it |
 | `author_type` | varchar(255) | no |  |
 | `author_id` | bigint unsigned | no | the author, by `author_type`, no foreign key |
 | `author_model` | varchar(100) | yes |  |
@@ -406,7 +423,7 @@ Who last wrote a project’s Pick up here, and when.
 
 - Primary key: `id`
 - Unique: `project_id`
-- Indexes: `account_id`; (`author_type`, `author_id`)
+- Indexes: `account_id`; (`author_type`, `author_id`); (`project_id`, `account_id`)
 
 ### pick_up_steps
 
@@ -417,7 +434,7 @@ The steps of a project’s Pick up here.
 | `id` | bigint unsigned | no |  |
 | `public_id` | varchar(28) | no |  |
 | `account_id` | bigint unsigned | no | `accounts.id`, deleted with it |
-| `project_id` | bigint unsigned | no | `projects.id`, deleted with it |
+| `project_id` | bigint unsigned | no | `projects.id` in the same account, deleted with it |
 | `position` | smallint unsigned | no |  |
 | `text` | text | no |  |
 | `command` | text | yes |  |
@@ -427,7 +444,7 @@ The steps of a project’s Pick up here.
 
 - Primary key: `id`
 - Unique: (`project_id`, `position`); `public_id`
-- Indexes: `account_id`
+- Indexes: `account_id`; (`project_id`, `account_id`)
 
 ### integrations
 
@@ -448,6 +465,7 @@ An AI that connects to an account, with its role and fixed model.
 
 - Primary key: `id`
 - Unique: (`account_id`, `name`); `public_id`
+- Checks: `role` is `planner` or `builder`
 
 ### changes
 
@@ -641,6 +659,7 @@ A passkey a user signs in with.
 | Column | Type | Null | Refers to |
 | --- | --- | --- | --- |
 | `id` | bigint unsigned | no |  |
+| `public_id` | varchar(28) | no |  |
 | `user_id` | bigint unsigned | no | `users.id`, deleted with it |
 | `name` | varchar(255) | no |  |
 | `credential_id` | varchar(255) | no |  |
@@ -650,7 +669,7 @@ A passkey a user signs in with.
 | `updated_at` | timestamp | yes |  |
 
 - Primary key: `id`
-- Unique: `credential_id`
+- Unique: `credential_id`; `public_id`
 - Indexes: `user_id`
 
 ### hold_signups

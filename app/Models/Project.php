@@ -8,6 +8,7 @@ use App\Enums\WorkflowFact;
 use App\Models\Concerns\RecordsChanges;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,11 +16,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 
 /**
- * Known outside the application by its prefix, which is unique in the account.
+ * Known outside the application by its prefix, which is unique in the account,
+ * or by its public ID.
  *
  * @property int $id
+ * @property string $public_id
  * @property int $account_id
  * @property string $name
  * @property string $prefix
@@ -34,7 +39,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
-    use HasFactory, RecordsChanges;
+    use HasFactory, HasPublicId, RecordsChanges;
+
+    public function publicIdPrefix(): string
+    {
+        return 'project';
+    }
 
     /**
      * @return array<string, string>
@@ -50,6 +60,20 @@ class Project extends Model
     protected function unrecordedFields(): array
     {
         return ['workflow_facts'];
+    }
+
+    /**
+     * Limit the query to the project with this prefix or public ID. The query
+     * must already be limited to an account, since prefixes repeat across accounts.
+     *
+     * @param  Builder<Project>  $query
+     */
+    #[Scope]
+    protected function identifiedBy(Builder $query, string $identifier): void
+    {
+        str_contains($identifier, '_')
+            ? $query->where('public_id', $identifier)
+            : $query->where('prefix', Str::upper($identifier));
     }
 
     /**

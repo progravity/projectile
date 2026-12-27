@@ -14,7 +14,6 @@ use App\Enums\StatusKind;
 use App\Livewire\Concerns\ActsInAccount;
 use App\Models\Issue;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -50,8 +49,10 @@ class ShowIssue extends Component
 
     public function mount(string $identifier): void
     {
-        $this->identifier = Str::upper($identifier);
-        $this->fillFacts($this->issue());
+        $issue = $this->account()->issues()->identifiedBy($identifier)->firstOrFail();
+
+        $this->identifier = $issue->identifier();
+        $this->fillFacts($issue);
     }
 
     public function edit(): void

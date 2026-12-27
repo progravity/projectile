@@ -32,6 +32,7 @@ class GetProjectTool extends ProjectileTool
         $project = $this->project($input->string('project'));
 
         return [
+            'id' => $project->public_id,
             'prefix' => $project->prefix,
             'name' => $project->name,
             'pick_up_here' => $project->pickUpList === null ? null : [

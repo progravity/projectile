@@ -3,6 +3,8 @@
 namespace App\Actions\Projects;
 
 use App\Models\Domain;
+use App\Models\Issue;
+use Illuminate\Support\Facades\DB;
 
 class RemoveDomain
 {
@@ -11,6 +13,9 @@ class RemoveDomain
      */
     public function handle(Domain $domain): void
     {
-        $domain->delete();
+        DB::transaction(function () use ($domain): void {
+            Issue::query()->where('domain_id', $domain->id)->toBase()->update(['domain_id' => null]);
+            $domain->delete();
+        });
     }
 }

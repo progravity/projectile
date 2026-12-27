@@ -2,9 +2,13 @@
 
 use App\Livewire\Settings\Security;
 use App\Livewire\Settings\TwoFactor\RecoveryCodes;
+use App\Models\Passkey;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
+use Laravel\Passkeys\Contracts\PasskeyRegistrationResponse;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -148,4 +152,55 @@ test('correct password must be provided to update password', function () {
         ->call('updatePassword');
 
     $response->assertHasErrors(['current_password']);
+});
+
+function passkeyOf(User $user): Passkey
+{
+    return $user->passkeys()->create(['name' => 'Phone', 'credential_id' => Str::random(), 'credential' => []]);
+}
+
+test('a passkey is listed and removed by its public ID', function () {
+    $user = User::factory()->create();
+    $passkey = passkeyOf($user);
+
+    Livewire::actingAs($user)->test(Security::class)
+        ->assertSet('passkeys.0.id', $passkey->public_id)
+        ->assertSeeHtml("confirmDelete('{$passkey->public_id}')")
+        ->call('confirmDelete', $passkey->public_id)
+        ->assertSet('deletingPasskeyName', 'Phone')
+        ->call('deletePasskey')
+        ->assertSet('passkeys', []);
+
+    $this->assertModelMissing($passkey);
+});
+
+test('the passkey of another user cannot be removed', function () {
+    $passkey = passkeyOf(User::factory()->create());
+
+    Livewire::actingAs(User::factory()->create())->test(Security::class)
+        ->call('confirmDelete', $passkey->public_id)
+        ->assertNotFound();
+
+    $this->assertModelExists($passkey);
+});
+
+test('the reply when a passkey is added has its public ID', function () {
+    $passkey = passkeyOf(User::factory()->create());
+    $request = Request::create('/user/passkeys', 'POST', server: ['HTTP_ACCEPT' => 'application/json']);
+
+    $response = app(PasskeyRegistrationResponse::class)->withPasskey($passkey)->toResponse($request);
+
+    expect($response->getData(true))->toBe(['status' => 'passkey-registered', 'id' => $passkey->public_id, 'name' => 'Phone']);
+});
+
+test('the delete route takes a public ID and not an integer', function () {
+    $user = User::factory()->create();
+    $passkey = passkeyOf($user);
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+    $this->deleteJson(route('passkey.destroy', $passkey->id))->assertNotFound();
+    $this->assertModelExists($passkey);
+
+    $this->deleteJson(route('passkey.destroy', $passkey->public_id))->assertOk();
+    $this->assertModelMissing($passkey);
 });

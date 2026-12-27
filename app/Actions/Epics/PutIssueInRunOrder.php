@@ -26,13 +26,12 @@ class PutIssueInRunOrder
             $order = [...$this->orderedIssueIds($epic), $row->issue_id];
 
             $row->left_out_reason = null;
-            $row->position = count($order);
             $row->save();
 
             $this->saveOrder($epic, $order, 'issue');
             Change::record($epic, __('put :issue back in the run order', ['issue' => $row->issue->identifier()]));
 
-            return $row;
+            return $row->refresh();
         });
     }
 }
