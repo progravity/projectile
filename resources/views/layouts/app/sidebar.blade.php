@@ -11,8 +11,8 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.item icon="home" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>
-                    {{ __('Home') }}
+                <flux:sidebar.item icon="folder" :href="route('home')" :current="request()->routeIs('home', 'projects.*')" wire:navigate>
+                    {{ __('Projects') }}
                 </flux:sidebar.item>
             </flux:sidebar.nav>
 

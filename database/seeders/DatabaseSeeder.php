@@ -22,5 +22,8 @@ class DatabaseSeeder extends Seeder
         // Auth: reserve low IDs for the fixtures above. No-op when no
         // offsets are configured, and on SQLite.
         $this->call(ApplyIdOffsetsSeeder::class);
+
+        // A sample project in the dev data — the seeder does nothing outside local.
+        $this->call(SampleProjectSeeder::class);
     }
 }

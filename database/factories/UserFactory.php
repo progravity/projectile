@@ -2,10 +2,12 @@
 
 namespace Database\Factories;
 
+use App\Models\Account;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use JamesGifford\Auth\Accounts\Services\AccountService;
 
 /**
  * @extends Factory<User>
@@ -56,5 +58,27 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
         ]);
+    }
+
+    /**
+     * Give the user an account of their own as their current account, as
+     * signing up does.
+     */
+    public function withAccount(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->switchToAccount(app(AccountService::class)->create($user));
+        });
+    }
+
+    /**
+     * Make the user a member of someone else's account, and switch to it.
+     */
+    public function memberOf(Account $account, string $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($account, $role): void {
+            app(AccountService::class)->attachUser($account, $user, $role);
+            $user->switchToAccount($account);
+        });
     }
 }

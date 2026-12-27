@@ -1,0 +1,154 @@
+<?php
+
+use App\Actions\Issues\AddComment;
+use App\Actions\Issues\AddIssueNeed;
+use App\Enums\StatusKind;
+use App\Livewire\Issues\ShowIssue;
+use App\Models\Domain;
+use App\Models\Issue;
+use App\Models\Project;
+use App\Models\User;
+use JamesGifford\Auth\SystemRole;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+
+it('shows everything about the issue at its identifier', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    $domain = Domain::factory()->for($project)->create(['name' => 'Billing']);
+    $needed = Issue::factory()->for($project)->create(['title' => 'Do this first']);
+    $issue = Issue::factory()->for($project)->create([
+        'title' => 'Fix the page',
+        'description' => 'Make it **good** <script>one()</script>',
+        'agent_notes' => 'Look *here* <script>two()</script>',
+        'domain_id' => $domain->id,
+    ]);
+    app(AddIssueNeed::class)->handle($issue, $needed->identifier());
+    app(AddComment::class)->handle($issue, User::factory()->create(['name' => 'Ada Example']), ['body' => 'I `agree` <script>three()</script>']);
+
+    $this->actingAs($project->account->owner)->get('/issues/CB-2')
+        ->assertSee(['CB-2 Fix the page', 'Billing', 'CB-1', 'Do this first', 'Ada Example', $project->account->owner->name])
+        ->assertSee(['<strong>good</strong>', '<em>here</em>', '<code>agree</code>'], escape: false)
+        ->assertDontSee(['<script>one()', '<script>two()', '<script>three()'], escape: false);
+});
+
+it('returns 404 for another account\'s issue', function () {
+    Issue::factory()->for(Project::factory()->create(['prefix' => 'CB']))->create();
+
+    $this->actingAs(User::factory()->withAccount()->create())->get('/issues/CB-1')->assertNotFound();
+});
+
+it('sends guests to sign in', function () {
+    $this->get('/issues/CB-1')->assertRedirect(route('login'));
+});
+
+it('saves the written parts', function () {
+    $issue = Issue::factory()->create(['title' => 'Old']);
+
+    Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->call('edit')
+        ->assertSet('issueForm.title', 'Old')
+        ->set('issueForm', ['title' => 'New', 'description' => 'Text', 'agent_notes' => 'Hint'])
+        ->call('save')
+        ->assertSet('editing', false)
+        ->assertSee(['New', 'Text', 'Hint']);
+
+    expect($issue->fresh())->title->toBe('New')->description->toBe('Text')->agent_notes->toBe('Hint');
+});
+
+it('saves the status, domain, ready flag and labels', function () {
+    $domain = Domain::factory()->create();
+    $issue = Issue::factory()->for($domain->project)->create();
+    $bug = $issue->account->labels()->where('name', 'Bug')->sole();
+
+    Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->set('status', 'canceled')
+        ->set('domain', $domain->public_id)
+        ->set('ready', true)
+        ->set('labels', [$bug->public_id])
+        ->call('saveFacts')
+        ->assertHasNoErrors();
+
+    expect($issue->fresh())
+        ->status->kind->toBe(StatusKind::Canceled)
+        ->domain_id->toBe($domain->id)
+        ->is_ready->toBeTrue()
+        ->labels->pluck('name')->all()->toBe(['Bug']);
+});
+
+it('saves none of the details when one is refused', function () {
+    $issue = Issue::factory()->create();
+    $types = $issue->account->labels()->where('group', 'Type')->pluck('public_id')->all();
+
+    Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->set('status', 'done')
+        ->set('labels', $types)
+        ->call('saveFacts')
+        ->assertSee('An issue can have only one Type label.');
+
+    expect($issue->fresh()->status->kind)->toBe(StatusKind::Backlog);
+});
+
+it('rejects a status that does not exist', function () {
+    $issue = Issue::factory()->create();
+
+    Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->set('status', 'nonsense')
+        ->call('saveFacts')
+        ->assertHasErrors('status');
+});
+
+it('adds and removes a needed issue', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    [, $issue] = Issue::factory()->count(2)->for($project)->create();
+    $page = Livewire::actingAs($project->account->owner)->test(ShowIssue::class, ['identifier' => 'CB-2']);
+
+    $page->set('needs', 'cb-1')->call('addNeed')->assertHasNoErrors()->assertSet('needs', '');
+    expect($issue->needs()->pluck('number')->all())->toBe([1]);
+
+    $page->set('needs', 'CB-9')->call('addNeed')->assertSee('There is no such issue in this project.');
+
+    $page->call('removeNeed', 'CB-1');
+    expect($issue->needs()->count())->toBe(0);
+});
+
+it('adds a comment from the signed-in user', function () {
+    $issue = Issue::factory()->create();
+    $member = User::factory()->memberOf($issue->account, SystemRole::MEMBER)->create(['name' => 'Ada Example']);
+
+    Livewire::actingAs($member)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->set('commentForm.body', 'Agreed')
+        ->call('addComment')
+        ->assertSet('commentForm.body', '')
+        ->assertSee(['Ada Example', 'Agreed']);
+
+    expect($issue->comments()->sole()->author->is($member))->toBeTrue();
+});
+
+it('refuses every change by a viewer', function (string $method, array $arguments) {
+    $issue = Issue::factory()->create(['title' => 'Same']);
+    $viewer = User::factory()->memberOf($issue->account, SystemRole::VIEWER)->create();
+
+    Livewire::actingAs($viewer)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->assertDontSee(['Edit issue', 'Add comment'])
+        ->set('issueForm.title', 'Changed')
+        ->set('status', 'done')
+        ->set('commentForm.body', 'Changed')
+        ->call($method, ...$arguments)
+        ->assertForbidden();
+
+    expect($issue->fresh())->title->toBe('Same')->status->kind->toBe(StatusKind::Backlog)
+        ->and($issue->comments()->count())->toBe(0);
+})->with([
+    'save' => ['save', []],
+    'saveFacts' => ['saveFacts', []],
+    'addNeed' => ['addNeed', []],
+    'removeNeed' => ['removeNeed', ['CB-1']],
+    'addComment' => ['addComment', []],
+]);
+
+it('cannot be pointed at another issue from the browser', function (string $property) {
+    $issue = Issue::factory()->create();
+
+    Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->set($property, 'anything');
+})->with(['identifier', 'accountId'])->throws(CannotUpdateLockedPropertyException::class);

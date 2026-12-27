@@ -64,3 +64,23 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Rendered Markdown. Tailwind's reset removes the browser's own styles, so
+   the elements Markdown produces get plain ones back here. */
+.markdown {
+    @apply space-y-3 text-sm leading-relaxed break-words;
+
+    h1, h2, h3, h4, h5, h6 { @apply mt-5 font-semibold; }
+    h1 { @apply text-xl; }
+    h2 { @apply text-lg; }
+    h3 { @apply text-base; }
+    ul { @apply list-disc ps-6; }
+    ol { @apply list-decimal ps-6; }
+    a { @apply underline; }
+    code { @apply rounded bg-zinc-100 px-1 font-mono dark:bg-zinc-700; }
+    pre { @apply overflow-x-auto rounded bg-zinc-100 p-3 dark:bg-zinc-700; }
+    pre code { @apply bg-transparent p-0; }
+    blockquote { @apply border-s-2 border-zinc-300 ps-3 dark:border-zinc-600; }
+    table { @apply block overflow-x-auto; }
+    th, td { @apply border border-zinc-200 px-2 py-1 text-start dark:border-zinc-600; }
+}
