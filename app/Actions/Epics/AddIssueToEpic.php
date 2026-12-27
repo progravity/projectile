@@ -3,6 +3,7 @@
 namespace App\Actions\Epics;
 
 use App\Actions\Concerns\ValidatesInput;
+use App\Models\Change;
 use App\Models\Epic;
 use App\Models\EpicIssue;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,7 @@ class AddIssueToEpic
             $row->save();
 
             $this->saveOrder($epic, $order, 'issue');
+            Change::record($epic, __('added :issue to the run order', ['issue' => $row->issue->identifier()]));
 
             return $row;
         });

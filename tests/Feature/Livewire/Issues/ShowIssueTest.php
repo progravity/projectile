@@ -168,6 +168,7 @@ it('shows its epic, its place in the run order and its run entries', function ()
     app(UpdateRunOrderRow::class)->handle($epic, 'CB-2', ['delivers' => 'A page']);
     app(SetIssueMilestone::class)->handle($epic, 'CB-2', app(AddMilestone::class)->handle($epic, ['name' => 'First half'])->public_id);
     $run = Run::factory()->for($epic)->create();
+    app(StartRunEntry::class)->handle($run, 'CB-1');
     app(RecordRunOutcome::class)->handle(app(StartRunEntry::class)->handle($run, 'CB-2'), RunOutcome::NeedsReview, [
         'question' => 'Which one?', 'commit' => 'abc1234', 'noticed' => 'Is **odd** <script>bad()</script>',
     ]);

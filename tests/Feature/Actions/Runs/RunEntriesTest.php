@@ -1,6 +1,9 @@
 <?php
 
 use App\Actions\Epics\LeaveIssueOut;
+use App\Actions\Issues\AddIssueNeed;
+use App\Actions\Issues\ChangeIssueStatus;
+use App\Actions\Issues\SetIssueReady;
 use App\Actions\Runs\EndRun;
 use App\Actions\Runs\RecordRunOutcome;
 use App\Actions\Runs\StartRun;
@@ -50,12 +53,52 @@ it('refuses an issue that is not part of an epic\'s run', function () {
 });
 
 it('works only its own issue in a run on a single issue', function () {
-    [$issue, $other] = Issue::factory()->count(2)->for(Project::factory())->create();
+    [$issue, $other] = Issue::factory()->count(2)->ready()->for(Project::factory())->create();
     $run = app(StartRun::class)->handle($issue, User::factory()->create(), ['model' => 'Fable 5.2']);
 
     expect(fn () => app(StartRunEntry::class)->handle($run, $other->identifier()))
         ->toThrow(ValidationException::class, 'That issue is not part of this run.');
     expect(app(StartRunEntry::class)->handle($run, $issue->identifier())->issue_id)->toBe($issue->id);
+});
+
+it('starts only the next issue in an epic\'s run order', function () {
+    $run = runOn(3);
+    app(SetIssueReady::class)->handle($run->project->issues()->identifiedBy('CB-1')->sole(), false);
+
+    foreach (['CB-1', 'CB-3'] as $identifier) {
+        expect(fn () => app(StartRunEntry::class)->handle($run, $identifier))
+            ->toThrow(ValidationException::class, "{$identifier} is not next in the run order. Start CB-2 instead.");
+    }
+
+    expect(app(StartRunEntry::class)->handle($run, 'CB-2')->issue->number)->toBe(2);
+});
+
+it('says why no issue in the run order can start', function () {
+    $run = runOn(3);
+    app(AddIssueNeed::class)->handle($run->project->issues()->identifiedBy('CB-2')->sole(), 'CB-1');
+    app(SetIssueReady::class)->handle($run->project->issues()->identifiedBy('CB-3')->sole(), false);
+    app(StartRunEntry::class)->handle($run, 'CB-1');
+
+    expect(fn () => app(StartRunEntry::class)->handle($run, 'CB-2'))->toThrow(
+        ValidationException::class,
+        'No issue in the run order can start: CB-1 is in In Progress; CB-2 needs CB-1 finished first; CB-3 is not marked ready for Claude Code.',
+    );
+});
+
+it('starts a single issue only when it is ready and what it needs is finished', function () {
+    [$needed, $issue] = Issue::factory()->count(2)->for(Project::factory()->create(['prefix' => 'CB']))->create();
+    $run = app(StartRun::class)->handle($issue, User::factory()->create(), ['model' => 'Fable 5.2']);
+    $start = fn () => app(StartRunEntry::class)->handle($run, 'CB-2');
+
+    expect($start)->toThrow(ValidationException::class, 'CB-2 is not marked ready for Claude Code.');
+
+    app(SetIssueReady::class)->handle($issue, true);
+    app(AddIssueNeed::class)->handle($issue, 'CB-1');
+    expect($start)->toThrow(ValidationException::class, 'CB-2 needs CB-1 finished first.')
+        ->and(RunEntry::count())->toBe(0);
+
+    app(ChangeIssueStatus::class)->handle($needed, StatusKind::Done);
+    expect($start()->issue->number)->toBe(2);
 });
 
 it('has one entry per issue in a run', function () {

@@ -38,7 +38,7 @@ it('is finished without a run only when it is done', function (StatusKind $kind)
 })->with(StatusKind::cases());
 
 it('is finished in review when the checks of its latest run passed', function (array $checks, bool $finished) {
-    $issue = Issue::factory()->create();
+    $issue = Issue::factory()->ready()->create();
 
     foreach ($checks as $passed) {
         $run = app(StartRun::class)->handle($issue, User::factory()->create(), ['model' => 'Fable 5.2']);

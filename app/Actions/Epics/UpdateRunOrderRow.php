@@ -3,6 +3,7 @@
 namespace App\Actions\Epics;
 
 use App\Actions\Concerns\ValidatesInput;
+use App\Models\Change;
 use App\Models\Epic;
 use App\Models\EpicIssue;
 
@@ -24,6 +25,10 @@ class UpdateRunOrderRow
 
         $row = $this->row($epic, $identifier);
         $row->update($validated);
+
+        if ($row->wasChanged('delivers')) {
+            Change::record($epic, __('changed what :issue delivers', ['issue' => $row->issue->identifier()]));
+        }
 
         return $row;
     }

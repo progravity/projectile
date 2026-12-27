@@ -76,6 +76,8 @@
                 </form>
             @endcan
         </section>
+
+        <x-history :of="$issue" />
     </div>
 
     <aside class="w-full space-y-8 lg:w-72">

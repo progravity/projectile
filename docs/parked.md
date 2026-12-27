@@ -17,7 +17,13 @@ Things set aside, to decide or do later.
   not checked, though a row still waits on its own needs.
 - A canceled issue never counts as finished, so a row that needs one waits
   until the need is removed.
-- A run can start an entry on any issue in the run order, not only the next
-  one. Decide whether to refuse the others when the tools are built.
 - A run that dies stays Running until something ends it.
 - Rows in the run order are reordered by dragging only, so not by keyboard.
+- An integration cannot be deleted, and one connection of an integration
+  cannot be disconnected by itself. Switch the integration off instead.
+- Changes to projects, domains, labels, statuses and integrations are recorded,
+  but no page shows them.
+- A history shows its latest 50 changes. Older ones are kept but not shown.
+- A changed long text is recorded as changed, without what it said before.
+- An app can register itself without signing in, as Claude requires. Apps that
+  never connect are not cleaned up.

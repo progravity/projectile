@@ -2,6 +2,7 @@
 
 namespace App\Actions\Epics;
 
+use App\Models\Change;
 use App\Models\Epic;
 use App\Models\EpicIssue;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +35,12 @@ class MoveIssueInRunOrder
             array_splice($order, $position - 1, 0, [$row->issue_id]);
 
             $this->saveOrder($epic, $order, 'position');
+
+            if ($row->position !== $position) {
+                Change::record($epic, __('moved :issue from place :old to :new', [
+                    'issue' => $row->issue->identifier(), 'old' => $row->position, 'new' => $position,
+                ]));
+            }
 
             return $row->refresh();
         });

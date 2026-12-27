@@ -48,7 +48,7 @@ class EpicIssue extends Model
      */
     public function unfinishedNeeds(): Collection
     {
-        return $this->issue->needs->reject(fn (Issue $needed): bool => $needed->isFinished())->values();
+        return $this->issue->unfinishedNeeds();
     }
 
     /**
@@ -63,13 +63,25 @@ class EpicIssue extends Model
     }
 
     /**
+     * Why a run could not start on the row's issue now, or null if it could.
+     */
+    public function obstacle(): ?string
+    {
+        if ($this->issue->status->kind === StatusKind::Todo) {
+            return $this->issue->obstacle();
+        }
+
+        return __(':issue is in :status', [
+            'issue' => $this->issue->identifier(), 'status' => $this->issue->status->name,
+        ]);
+    }
+
+    /**
      * Whether a run could start on the row's issue now.
      */
     public function canStart(): bool
     {
-        return $this->issue->is_ready
-            && $this->issue->status->kind === StatusKind::Todo
-            && $this->unfinishedNeeds()->isEmpty();
+        return $this->obstacle() === null;
     }
 
     /**

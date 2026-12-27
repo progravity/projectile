@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsChanges;
 use Database\Factories\DomainFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,11 +23,31 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 class Domain extends Model
 {
     /** @use HasFactory<DomainFactory> */
-    use HasFactory, HasPublicId;
+    use HasFactory, HasPublicId, RecordsChanges;
 
     public function publicIdPrefix(): string
     {
         return 'domain';
+    }
+
+    protected function changeSubject(): Model
+    {
+        return Project::query()->whereKey($this->project_id)->sole();
+    }
+
+    protected function describeCreation(): string
+    {
+        return __('added the domain “:name”', ['name' => $this->name]);
+    }
+
+    protected function describeChange(string $field, mixed $old, mixed $new): string
+    {
+        return __('renamed the domain “:old” to “:new”', ['old' => $old, 'new' => $new]);
+    }
+
+    protected function describeDeletion(): string
+    {
+        return __('removed the domain “:name”', ['name' => $this->name]);
     }
 
     /**

@@ -223,4 +223,6 @@
             </ul>
         @endif
     </section>
+
+    <x-history :of="$epic" />
 </div>

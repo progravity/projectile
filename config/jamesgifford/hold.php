@@ -157,7 +157,30 @@ return [
         // `except` lists: a path relative to the app root (leading/trailing
         // slashes ignored), `*` as a wildcard, or a full URL.
         // e.g. ['stripe/webhook', 'webhooks/*']
-        'paths' => [],
+        'paths' => [
+            // Connecting an AI, and the tools it then uses.
+            'mcp',
+            'oauth/authorize',
+            'oauth/connect',
+            'oauth/token',
+            'oauth/register',
+            '.well-known/*',
+
+            // Signing in, to reach the consent screen.
+            'login',
+            'logout',
+            'two-factor-challenge',
+            'passkeys/login',
+            'passkeys/login/options',
+
+            // Scripts those pages load. Livewire's prefix comes from APP_KEY.
+            'flux/flux.js',
+            'flux/flux.min.js',
+            'livewire-*/livewire.js',
+
+            // Laravel Cloud's health checks.
+            'up',
+        ],
 
         // Route names, `*` as a wildcard. Holds run before routing, so each
         // named route is matched against the request directly — URI, HTTP

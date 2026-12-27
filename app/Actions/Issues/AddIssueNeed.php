@@ -2,6 +2,7 @@
 
 namespace App\Actions\Issues;
 
+use App\Models\Change;
 use App\Models\EpicIssue;
 use App\Models\Issue;
 use App\Models\Project;
@@ -44,7 +45,9 @@ class AddIssueNeed
                 ]));
             }
 
-            $issue->needs()->syncWithoutDetaching([$needed->id]);
+            if ($issue->needs()->syncWithoutDetaching([$needed->id])['attached'] !== []) {
+                Change::record($issue, __('added a need for :issue', ['issue' => $needed->identifier()]));
+            }
         });
 
         return $issue->unsetRelation('needs');

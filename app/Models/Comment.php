@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,18 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 #[Fillable(['body'])]
 class Comment extends Model
 {
+    use RecordsChanges;
+
+    protected function changeSubject(): Model
+    {
+        return Issue::query()->whereKey($this->issue_id)->sole();
+    }
+
+    protected function describeCreation(): string
+    {
+        return __('added a comment');
+    }
+
     /**
      * @return BelongsTo<Issue, $this>
      */

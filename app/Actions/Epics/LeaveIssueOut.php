@@ -3,6 +3,7 @@
 namespace App\Actions\Epics;
 
 use App\Actions\Concerns\ValidatesInput;
+use App\Models\Change;
 use App\Models\Epic;
 use App\Models\EpicIssue;
 
@@ -30,6 +31,7 @@ class LeaveIssueOut
             $row->save();
 
             $this->saveOrder($epic, $this->orderedIssueIds($epic), 'issue');
+            Change::record($epic, __('left :issue out of the run: :reason', ['issue' => $row->issue->identifier(), 'reason' => $validated['reason']]));
 
             return $row;
         });

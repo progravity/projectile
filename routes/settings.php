@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Settings\Appearance;
+use App\Livewire\Settings\Integrations;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Security;
 use App\Livewire\Settings\StatusesAndLabels;
@@ -18,6 +19,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('settings/statuses-and-labels', StatusesAndLabels::class)
         ->middleware('auth.current-account')
         ->name('statuses-and-labels.edit');
+
+    Route::livewire('settings/integrations', Integrations::class)
+        ->middleware('auth.current-account')
+        ->name('integrations.edit');
 
     Route::livewire('settings/security', Security::class)
         ->middleware([

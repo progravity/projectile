@@ -32,4 +32,6 @@
             <flux:text>{{ __('This document is empty.') }}</flux:text>
         @endif
     @endif
+
+    <x-history :of="$document" />
 </div>

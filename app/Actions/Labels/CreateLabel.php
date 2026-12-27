@@ -4,6 +4,7 @@ namespace App\Actions\Labels;
 
 use App\Actions\Concerns\ValidatesInput;
 use App\Models\Account;
+use App\Models\Change;
 use App\Models\Label;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,9 @@ class CreateLabel
                 ->first(fn (string $group): bool => Str::lower($group) === Str::lower($validated['group']), $validated['group']);
         }
 
-        return $account->labels()->create($validated);
+        $label = $account->labels()->create($validated);
+        Change::record($account, __('added the label “:label”', ['label' => $label->name]));
+
+        return $label;
     }
 }

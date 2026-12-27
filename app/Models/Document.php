@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,11 +28,21 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 class Document extends Model
 {
     /** @use HasFactory<DocumentFactory> */
-    use HasFactory, HasPublicId;
+    use HasFactory, HasPublicId, RecordsChanges;
 
     public function publicIdPrefix(): string
     {
         return 'doc';
+    }
+
+    protected function describeCreation(): string
+    {
+        return __('created the document');
+    }
+
+    protected function describeChange(string $field, mixed $old, mixed $new): string
+    {
+        return $field === 'title' ? $this->describeFromTo($field, $old, $new) : __('changed the :field', ['field' => $field]);
     }
 
     /**

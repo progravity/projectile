@@ -58,4 +58,6 @@
             <flux:text>{{ __('None yet.') }}</flux:text>
         @endforelse
     </section>
+
+    <x-history :of="$run" />
 </div>

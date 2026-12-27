@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\StatusKind;
+use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Database\Factories\IssueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,7 +46,7 @@ use LogicException;
 class Issue extends Model
 {
     /** @use HasFactory<IssueFactory> */
-    use HasFactory;
+    use HasFactory, RecordsChanges;
 
     protected static function booted(): void
     {
@@ -80,6 +82,37 @@ class Issue extends Model
     }
 
     /**
+     * The issues it needs that are not finished.
+     *
+     * @return Collection<int, Issue>
+     */
+    public function unfinishedNeeds(): Collection
+    {
+        return $this->needs->reject(fn (Issue $needed): bool => $needed->isFinished())->values();
+    }
+
+    /**
+     * Why Claude Code could not work on it now, or null if it could.
+     */
+    public function obstacle(): ?string
+    {
+        if (! $this->is_ready) {
+            return __(':issue is not marked ready for Claude Code', ['issue' => $this->identifier()]);
+        }
+
+        $needs = $this->unfinishedNeeds();
+
+        if ($needs->isEmpty()) {
+            return null;
+        }
+
+        return __(':issue needs :needs finished first', [
+            'issue' => $this->identifier(),
+            'needs' => $needs->map(fn (Issue $needed): string => $needed->identifier())->join(', ', __(' and ')),
+        ]);
+    }
+
+    /**
      * Limit the query to the issue with this identifier. The query must
      * already be limited to an account, since prefixes repeat across accounts.
      *
@@ -96,6 +129,30 @@ class Issue extends Model
 
         $query->where('number', (int) $parts[2])
             ->whereHas('project', fn (Builder $project) => $project->where('prefix', $parts[1]));
+    }
+
+    protected function describeCreation(): string
+    {
+        return __('created the issue');
+    }
+
+    protected function describeChange(string $field, mixed $old, mixed $new): ?string
+    {
+        return match ($field) {
+            'title' => $this->describeFromTo($field, $old, $new),
+            'status_id' => $this->describeFromTo(
+                $field,
+                Status::query()->whereKey($old)->value('name'),
+                Status::query()->whereKey($new)->value('name'),
+            ),
+            'domain_id' => $this->describeFromTo(
+                $field,
+                Domain::query()->whereKey($old)->value('name'),
+                Domain::query()->whereKey($new)->value('name'),
+            ),
+            'is_ready' => $new ? __('marked it ready for Claude Code') : __('marked it not ready for Claude Code'),
+            default => __('changed the :field', ['field' => $this->fieldName($field)]),
+        };
     }
 
     /**

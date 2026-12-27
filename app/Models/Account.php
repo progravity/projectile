@@ -83,4 +83,12 @@ class Account extends BaseAccount
     {
         return $this->hasMany(Run::class);
     }
+
+    /**
+     * @return HasMany<Integration, $this>
+     */
+    public function integrations(): HasMany
+    {
+        return $this->hasMany(Integration::class);
+    }
 }

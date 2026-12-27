@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RunResult;
+use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Database\Factories\RunFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -42,7 +43,7 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 class Run extends Model
 {
     /** @use HasFactory<RunFactory> */
-    use HasFactory, HasPublicId;
+    use HasFactory, HasPublicId, RecordsChanges;
 
     public function publicIdPrefix(): string
     {
@@ -61,6 +62,28 @@ class Run extends Model
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
         ];
+    }
+
+    protected function describeCreation(): string
+    {
+        return __('started the run');
+    }
+
+    protected function describeChange(string $field, mixed $old, mixed $new): string
+    {
+        return match ($field) {
+            'result' => __('ended the run as :result', ['result' => $this->result->label()]),
+            'summary' => __('changed the summary'),
+            default => $this->describeFromTo($field, $old, $new),
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function unrecordedFields(): array
+    {
+        return ['started_at', 'ended_at', 'left_rows_waiting'];
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Livewire\Concerns;
 
 use App\Models\Account;
 use Closure;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
@@ -35,7 +36,8 @@ trait ActsInAccount
     }
 
     /**
-     * Make a change for one of the page's forms, if the user may. Errors are
+     * Make a change for one of the page's forms, if the user may. It is saved
+     * together with its history, or not at all. Errors are
      * reported on the form's own fields: "name" becomes "projectForm.name".
      *
      * @template TResult
@@ -49,7 +51,7 @@ trait ActsInAccount
         $this->resetErrorBag();
 
         try {
-            return $change();
+            return DB::transaction($change);
         } catch (ValidationException $exception) {
             if ($form === '') {
                 throw $exception;

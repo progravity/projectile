@@ -6,6 +6,7 @@ use App\Enums\EpicHealth;
 use App\Enums\EpicStatus;
 use App\Enums\RunOutcome;
 use App\Enums\RunResult;
+use App\Models\Concerns\RecordsChanges;
 use Database\Factories\EpicFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -47,7 +48,7 @@ use JamesGifford\Auth\PublicId\Concerns\HasPublicId;
 class Epic extends Model
 {
     /** @use HasFactory<EpicFactory> */
-    use HasFactory, HasPublicId;
+    use HasFactory, HasPublicId, RecordsChanges;
 
     public function publicIdPrefix(): string
     {
@@ -68,6 +69,22 @@ class Epic extends Model
     public function nextIssue(): ?Issue
     {
         return $this->standing()->first(fn (EpicIssue $row): bool => $row->canStart())?->issue;
+    }
+
+    /**
+     * Why there is no next issue: what holds up each row that is not finished.
+     */
+    public function whyNoneIsNext(): string
+    {
+        $obstacles = $this->standing()
+            ->reject(fn (EpicIssue $row): bool => $row->issue->isFinished())
+            ->map(fn (EpicIssue $row): ?string => $row->obstacle())->filter();
+
+        return match (true) {
+            $this->runOrder->isEmpty() => __('The run order is empty.'),
+            $obstacles->isEmpty() => __('Every issue in the run order is finished.'),
+            default => __('No issue in the run order can start: :obstacles.', ['obstacles' => $obstacles->join('; ')]),
+        };
     }
 
     /**
@@ -111,6 +128,39 @@ class Epic extends Model
             : $entry->outcome !== RunOutcome::Closed);
 
         return $unclosed || $run->left_rows_waiting ? EpicHealth::AtRisk : EpicHealth::OnTrack;
+    }
+
+    /**
+     * What it is called in a tool, such as CB/online-booking.
+     */
+    public function reference(): string
+    {
+        return "{$this->project->prefix}/{$this->slug}";
+    }
+
+    protected function describeCreation(): string
+    {
+        return __('created the epic');
+    }
+
+    protected function describeChange(string $field, mixed $old, mixed $new): ?string
+    {
+        return in_array($field, ['outcome', 'done_means', 'not_included', 'after_run'], true)
+            ? __('changed “:part”', ['part' => match ($field) {
+                'outcome' => __('Outcome'),
+                'done_means' => __('What done means'),
+                'not_included' => __('Not included'),
+                default => __('After the run'),
+            }])
+            : $this->describeFromTo($field, $old, $new);
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function unrecordedFields(): array
+    {
+        return ['slug'];
     }
 
     /**

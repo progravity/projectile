@@ -3,6 +3,7 @@
 namespace App\Actions\Issues;
 
 use App\Actions\Concerns\ValidatesInput;
+use App\Models\Change;
 use App\Models\Issue;
 use Illuminate\Validation\ValidationException;
 
@@ -37,7 +38,16 @@ class SetIssueLabels
             ]);
         }
 
+        $before = $issue->labels()->get();
         $issue->labels()->sync($labels->modelKeys());
+
+        foreach ($labels->diff($before) as $label) {
+            Change::record($issue, __('added the label “:label”', ['label' => $label->name]));
+        }
+
+        foreach ($before->diff($labels) as $label) {
+            Change::record($issue, __('removed the label “:label”', ['label' => $label->name]));
+        }
 
         return $issue->unsetRelation('labels');
     }

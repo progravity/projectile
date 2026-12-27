@@ -2,6 +2,7 @@
 
 namespace App\Actions\Epics;
 
+use App\Models\Change;
 use App\Models\Epic;
 use App\Models\EpicIssue;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,7 @@ class PutIssueInRunOrder
             $row->save();
 
             $this->saveOrder($epic, $order, 'issue');
+            Change::record($epic, __('put :issue back in the run order', ['issue' => $row->issue->identifier()]));
 
             return $row;
         });

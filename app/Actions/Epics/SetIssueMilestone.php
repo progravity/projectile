@@ -2,6 +2,7 @@
 
 namespace App\Actions\Epics;
 
+use App\Models\Change;
 use App\Models\Epic;
 use App\Models\EpicIssue;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,12 @@ class SetIssueMilestone
 
         $row->milestone()->associate($milestone);
         $row->save();
+
+        if ($row->wasChanged('milestone_id')) {
+            Change::record($epic, $milestone === null
+                ? __('took :issue out of its milestone', ['issue' => $row->issue->identifier()])
+                : __('put :issue in the milestone “:milestone”', ['issue' => $row->issue->identifier(), 'milestone' => $milestone->name]));
+        }
 
         return $row;
     }
