@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Published by the jamesgifford/hold package (jamesgifford:hold:setup).
+ * The hold_signups table is owned by your app — modify with a new migration.
+ */
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('hold_signups', function (Blueprint $table) {
+            $table->id();
+            $table->string('email')->unique();
+
+            // Which hold captured this address: 'prelaunch' or 'maintenance'.
+            // Drives which announcement (launch vs restored) the address gets.
+            $table->string('context');
+
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+
+            // When the user requested notification for the CURRENT hold. Reset
+            // to now() each time the row is (re-)armed for a new hold.
+            //
+            // DATETIME, not TIMESTAMP, deliberately: on a MySQL/MariaDB server
+            // with explicit_defaults_for_timestamp=0 the first non-nullable
+            // TIMESTAMP column is silently given ON UPDATE CURRENT_TIMESTAMP,
+            // which would rewrite this value every time notified_at is stamped.
+            $table->datetime('requested_at');
+
+            // Stamped when this address has been sent its announcement, so
+            // re-running announce never double-sends.
+            $table->timestamp('notified_at')->nullable();
+
+            // Soft unsubscribe: a non-null value means "do not email". Rows are
+            // never deleted, so an address that resubscribes keeps its history.
+            $table->timestamp('unsubscribed_at')->nullable();
+
+            // When this address's ownership was confirmed (config
+            // verification.required = true), or stamped at creation when
+            // verification is off — see HoldSignupController. The announcer
+            // only ever emails verified rows. Pre-1.4.0 rows are backfilled
+            // by the add_verification_to_hold_signups_table migration.
+            $table->timestamp('verified_at')->nullable();
+
+            $table->timestamps();
+
+            $table->index('context');
+            $table->index('notified_at');
+            $table->index('verified_at');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('hold_signups');
+    }
+};
