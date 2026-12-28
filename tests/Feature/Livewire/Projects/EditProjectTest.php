@@ -28,24 +28,35 @@ it('adds, renames and removes domains', function () {
         ->assertSet('domainForm.name', '');
     $domain = $project->domains()->sole();
 
-    $page->set("domainNames.{$domain->public_id}", 'Billing')->call('renameDomain', $domain->public_id);
+    $page->set("domainNames.{$domain->public_id}", 'Billing')->call('saveDomains')->assertHasNoErrors();
     expect($domain->fresh()->name)->toBe('Billing');
 
     $page->call('removeDomain', $domain->public_id);
     expect($project->domains()->count())->toBe(0);
 });
 
-it('does not reach another project\'s domains', function (string $method) {
+it('does not reach another project\'s domains', function () {
     $project = Project::factory()->create();
     $domain = Domain::factory()->create(['name' => 'Theirs']);
 
     Livewire::actingAs($project->account->owner)->test(EditProject::class, ['prefix' => $project->prefix])
         ->set("domainNames.{$domain->public_id}", 'Mine')
-        ->call($method, $domain->public_id)
-        ->assertNotFound();
+        ->call('saveDomains')
+        ->call('removeDomain', $domain->public_id)->assertNotFound();
 
-    expect($domain->fresh()->name)->toBe('Theirs');
-})->with(['renameDomain', 'removeDomain']);
+    expect($domain->fresh()?->name)->toBe('Theirs');
+});
+
+it('saves no domain name when one is refused', function () {
+    $project = Project::factory()->create();
+    [$first, $second] = Domain::factory()->count(2)->for($project)->sequence(['name' => 'Billing'], ['name' => 'Email'])->create();
+
+    Livewire::actingAs($project->account->owner)->test(EditProject::class, ['prefix' => $project->prefix])
+        ->set("domainNames.{$first->public_id}", 'Payments')->set("domainNames.{$second->public_id}", '')
+        ->call('saveDomains')->assertHasErrors("domainNames.{$second->public_id}.name");
+
+    expect($first->fresh()->name)->toBe('Billing');
+});
 
 it('overrides the account\'s workflow facts, and inherits those left blank', function () {
     $project = Project::factory()->create();
@@ -73,6 +84,7 @@ it('shows why a workflow fact was refused', function () {
 
 it('is closed to a viewer, even with the page already open', function (string $method) {
     $project = Project::factory()->create(['name' => 'Same']);
+    $domain = Domain::factory()->for($project)->create(['name' => 'Kept']);
     $member = User::factory()->memberOf($project->account, SystemRole::MEMBER)->create();
     $page = Livewire::actingAs($member)->test(EditProject::class, ['prefix' => $project->prefix]);
     app(AccountService::class)->changeRole($project->account, $member, SystemRole::VIEWER);
@@ -82,5 +94,5 @@ it('is closed to a viewer, even with the page already open', function (string $m
         ->call($method)->assertForbidden();
 
     expect($project->fresh())->name->toBe('Same')->workflow_facts->toBeNull()
-        ->and($project->domains()->count())->toBe(0);
-})->with(['save', 'saveFacts', 'addDomain']);
+        ->and($project->domains()->pluck('name')->all())->toBe([$domain->name]);
+})->with(['save', 'saveFacts', 'addDomain', 'saveDomains']);

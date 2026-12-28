@@ -1,93 +1,65 @@
-<x-page>
-    @include('partials.settings-heading')
-
-    <x-settings.layout :heading="__('Integrations')" :subheading="__('The AI connections to :account', ['account' => $account->name])">
-        <div class="space-y-10">
-            <section class="space-y-6">
-                @forelse ($integrations as $integration)
-                    @php($id = $integration->public_id)
-                    <article wire:key="integration-{{ $id }}" class="space-y-2">
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-bold">{{ $integration->name }}</h3>
-                            <flux:badge size="sm">{{ $integration->is_active ? __('On') : __('Off') }}</flux:badge>
-                            <flux:badge size="sm">{{ $integration->role->label() }}</flux:badge>
-                            @if ($integration->model)
-                                <flux:text size="sm">{{ $integration->model }}</flux:text>
-                            @endif
+<x-settings.layout route="integrations.edit" :heading="__('Integrations')" :subheading="__('The AI connections to :account.', ['account' => $account->name])">
+    @if ($integrations->isEmpty())
+        <p class="text-muted">{{ __('None yet.') }}</p>
+    @else
+        <ul>
+            @foreach ($integrations as $integration)
+                @php($id = $integration->public_id)
+                <li wire:key="integration-{{ $id }}" class="border-t border-line py-3.5">
+                    <div class="flex items-start gap-x-4 max-sm:flex-wrap">
+                        <div class="min-w-0 flex-1 max-sm:basis-full">
+                            <h3 class="font-medium break-words">{{ $integration->name }}</h3>
+                            <p class="text-sm text-muted">
+                                {{ collect([$integration->is_active ? __('On') : __('Off'), $integration->role->label(), $integration->model])->filter()->join(' · ') }} &middot;
+                                @if ($integration->last_used_at)
+                                    {{ __('Last used') }} <time datetime="{{ $integration->last_used_at->toIso8601String() }}" title="{{ $integration->last_used_at->toDayDateTimeString() }} UTC">{{ $integration->last_used_at->diffForHumans() }}</time>
+                                @else
+                                    {{ __('Not used yet') }}
+                                @endif
+                            </p>
                         </div>
-                        <flux:text size="sm">
-                            @if ($integration->last_used_at)
-                                {{ __('Last used') }}
-                                <time datetime="{{ $integration->last_used_at->toIso8601String() }}" title="{{ $integration->last_used_at->toDayDateTimeString() }} UTC">{{ $integration->last_used_at->diffForHumans() }}</time>
-                            @else
-                                {{ __('Not used yet') }}
-                            @endif
-                        </flux:text>
                         @can('manage', $account)
-                            <form wire:submit="rename('{{ $id }}')">
-                                <div class="flex flex-wrap gap-2 [&>[data-flux-input]]:min-w-40 [&>[data-flux-input]]:flex-1">
-                                    <flux:input wire:model="names.{{ $id }}" maxlength="50" :aria-label="__('Name for :integration', ['integration' => $integration->name])" />
-                                    <flux:button type="submit">{{ __('Rename') }}</flux:button>
-                                    @if ($integration->is_active)
-                                        <flux:button type="button" wire:click="switch('{{ $id }}', false)" :aria-label="__('Switch off :integration', ['integration' => $integration->name])">{{ __('Switch off') }}</flux:button>
-                                    @else
-                                        <flux:button type="button" wire:click="switch('{{ $id }}', true)" :aria-label="__('Switch on :integration', ['integration' => $integration->name])">{{ __('Switch on') }}</flux:button>
-                                    @endif
-                                </div>
-                                <flux:error name="names.{{ $id }}.name" />
-                            </form>
-                            <form wire:submit="setRole('{{ $id }}')">
-                                <div class="flex flex-wrap gap-2 [&>[data-flux-input]]:min-w-40 [&>[data-flux-input]]:flex-1">
-                                    <flux:select wire:model="roles.{{ $id }}" :aria-label="__('Role of :integration', ['integration' => $integration->name])">
-                                        @foreach ($integrationRoles as $role)
-                                            <flux:select.option :value="$role->value">{{ $role->label() }}</flux:select.option>
-                                        @endforeach
-                                    </flux:select>
-                                    <flux:button type="submit">{{ __('Set role') }}</flux:button>
-                                </div>
-                                <flux:error name="roles.{{ $id }}.role" />
-                            </form>
-                            <form wire:submit="setModel('{{ $id }}')">
-                                <div class="flex flex-wrap gap-2 [&>[data-flux-input]]:min-w-40 [&>[data-flux-input]]:flex-1">
-                                    <flux:input wire:model="models.{{ $id }}" maxlength="100" :placeholder="__('States its model in each run')" :aria-label="__('Fixed model of :integration', ['integration' => $integration->name])" />
-                                    <flux:button type="submit">{{ __('Set model') }}</flux:button>
-                                </div>
-                                <flux:error name="models.{{ $id }}.model" />
-                            </form>
+                            <div class="flex shrink-0 gap-6 text-sm">
+                                @if ($editing !== $id)
+                                    <button type="button" wire:click="edit('{{ $id }}')" class="link min-h-11" aria-label="{{ __('Edit :integration', ['integration' => $integration->name]) }}">{{ __('Edit') }}</button>
+                                @endif
+                                <button type="button" wire:click="switch('{{ $id }}', {{ $integration->is_active ? 'false' : 'true' }})" class="link min-h-11" aria-label="{{ $integration->is_active ? __('Switch off :integration', ['integration' => $integration->name]) : __('Switch on :integration', ['integration' => $integration->name]) }}">{{ $integration->is_active ? __('Switch off') : __('Switch on') }}</button>
+                            </div>
                         @endcan
-                    </article>
-                @empty
-                    <flux:text>{{ __('None yet.') }}</flux:text>
-                @endforelse
+                    </div>
+                    @if ($editing === $id && Gate::allows('manage', $account))
+                        <form wire:submit="save" class="mt-4 mb-3 space-y-5">
+                            <x-integration-fields form="editForm" :roles="$integrationRoles" x-init="$el.querySelector('input').focus()" />
+                            <div class="flex gap-2">
+                                <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
+                                <flux:button type="button" wire:click="cancelEdit">{{ __('Cancel') }}</flux:button>
+                            </div>
+                        </form>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    @endif
 
-                @can('manage', $account)
-                    <form wire:submit="create" class="space-y-3">
-                        <flux:input wire:model="integrationForm.name" maxlength="50" :label="__('New integration')" :description="__('You can also name one when you connect.')" :placeholder="__('My Claude')" required />
-                        <flux:radio.group wire:model="integrationForm.role" :label="__('Role')">
-                            @foreach ($integrationRoles as $role)
-                                <flux:radio :value="$role->value" :label="$role->label()" :description="$role->description()" />
-                            @endforeach
-                        </flux:radio.group>
-                        <flux:input wire:model="integrationForm.model" maxlength="100" :label="__('Fixed model (optional)')" :description="__('Without one, it states its model when it starts a run.')" :placeholder="__('Fable 5.2')" />
-                        <flux:button type="submit" size="sm">{{ __('Add integration') }}</flux:button>
-                    </form>
-                @endcan
-            </section>
+    <section aria-labelledby="connect" class="mt-13">
+        <h2 id="connect" class="text-section">{{ __('How to connect') }}</h2>
+        <h3 class="mt-5 font-bold">{{ __('Claude chat') }}</h3>
+        <p class="mt-1 text-ink2">{{ __('In Claude’s settings, open Connectors, add a custom connector with this address, then choose Connect.') }}</p>
+        <x-command-box :text="$address" :label="__('Address')" class="mt-3" />
+        <h3 class="mt-7 font-bold">{{ __('Claude Code') }}</h3>
+        <p class="mt-1 text-ink2">{{ __('Run this in a terminal. Then open Claude Code, type /mcp, choose projectile and authenticate.') }}</p>
+        <x-command-box :text="'claude mcp add --transport http --scope user projectile '.$address" class="mt-3" />
+        <p class="mt-5 text-muted">{{ __('Either way, Projectile opens and asks which integration the connection is.') }}</p>
+    </section>
 
-            <section class="space-y-4">
-                <h3 class="font-bold">{{ __('How to connect') }}</h3>
-                <flux:input :value="$address" :label="__('Address')" readonly copyable />
-                <div class="space-y-1">
-                    <h4 class="font-semibold">{{ __('Claude chat') }}</h4>
-                    <flux:text>{{ __('In Claude’s settings, open Connectors, add a custom connector with the address above, then choose Connect.') }}</flux:text>
-                </div>
-                <div class="space-y-2">
-                    <h4 class="font-semibold">{{ __('Claude Code') }}</h4>
-                    <flux:text>{{ __('Run this in a terminal. Then open Claude Code, type /mcp, choose projectile and authenticate.') }}</flux:text>
-                    <flux:input value="claude mcp add --transport http --scope user projectile {{ $address }}" :aria-label="__('Command for Claude Code')" readonly copyable class="font-mono" />
-                </div>
-                <flux:text>{{ __('Either way, Projectile opens and asks which integration the connection is.') }}</flux:text>
-            </section>
-        </div>
-    </x-settings.layout>
-</x-page>
+    @can('manage', $account)
+        <form wire:submit="create" class="mt-13 space-y-5 border-t border-line pt-10">
+            <div>
+                <h2 class="text-section">{{ __('Add an integration') }}</h2>
+                <p class="mt-1 text-muted">{{ __('You can also name one when you connect.') }}</p>
+            </div>
+            <x-integration-fields form="integrationForm" :roles="$integrationRoles" />
+            <flux:button type="submit" :variant="$editing === '' ? 'primary' : 'outline'">{{ __('Add integration') }}</flux:button>
+        </form>
+    @endcan
+</x-settings.layout>

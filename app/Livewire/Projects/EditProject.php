@@ -12,6 +12,7 @@ use App\Livewire\Concerns\ActsInProject;
 use App\Models\Domain;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class EditProject extends Component
@@ -71,14 +72,21 @@ class EditProject extends Component
         $this->reset('domainForm');
     }
 
-    public function renameDomain(string $domainId, RenameDomain $renameDomain): void
+    /**
+     * Save every domain name, or none if one is refused.
+     */
+    public function saveDomains(RenameDomain $renameDomain): void
     {
-        $domain = $this->domain($domainId);
+        DB::transaction(function () use ($renameDomain): void {
+            foreach ($this->project()->domains as $domain) {
+                $this->change(
+                    fn () => $renameDomain->handle($domain, ['name' => $this->domainNames[$domain->public_id] ?? null]),
+                    "domainNames.{$domain->public_id}",
+                );
+            }
+        });
 
-        $this->change(
-            fn () => $renameDomain->handle($domain, ['name' => $this->domainNames[$domainId] ?? null]),
-            "domainNames.{$domainId}",
-        );
+        Flux::toast(variant: 'success', text: __('Domains saved.'));
     }
 
     public function removeDomain(string $domainId, RemoveDomain $removeDomain): void

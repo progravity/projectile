@@ -22,18 +22,23 @@ it('renames a status in this account only', function () {
     Livewire::actingAs($user)->test(StatusesAndLabels::class)
         ->assertSet('statusNames.todo', 'Todo')
         ->set('statusNames.todo', 'Up next')
-        ->call('renameStatus', 'todo')
+        ->call('saveStatuses')
         ->assertHasNoErrors();
 
     $name = fn (User $user) => $user->ownedAccounts()->sole()->statuses()->where('kind', StatusKind::Todo)->sole()->name;
     expect($name($user))->toBe('Up next')->and($name($other))->toBe('Todo');
 });
 
-it('shows why a status name was refused', function () {
-    Livewire::actingAs(User::factory()->withAccount()->create())->test(StatusesAndLabels::class)
+it('shows why a status name was refused, and saves none', function () {
+    $user = User::factory()->withAccount()->create();
+
+    Livewire::actingAs($user)->test(StatusesAndLabels::class)
+        ->set('statusNames.backlog', 'Someday')
         ->set('statusNames.todo', 'Done')
-        ->call('renameStatus', 'todo')
+        ->call('saveStatuses')
         ->assertSee('The name has already been taken.');
+
+    expect($user->ownedAccounts()->sole()->statuses()->where('name', 'Someday')->exists())->toBeFalse();
 });
 
 it('adds a label', function () {
@@ -61,4 +66,4 @@ it('refuses changes by a member who is not an administrator', function (string $
 
     expect($account->statuses()->where('name', 'Changed')->exists())->toBeFalse()
         ->and($account->labels()->where('name', 'Changed')->exists())->toBeFalse();
-})->with(['renameStatus' => ['renameStatus', ['todo']], 'createLabel' => ['createLabel', []]]);
+})->with(['saveStatuses' => ['saveStatuses', []], 'createLabel' => ['createLabel', []]]);

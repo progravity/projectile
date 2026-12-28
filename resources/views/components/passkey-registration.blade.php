@@ -66,13 +66,12 @@
     }"
 >
     <template x-if="!supported">
-        <flux:text>{{ __('Passkeys are not supported in this browser.') }}</flux:text>
+        <p class="text-muted">{{ __('Passkeys are not supported in this browser.') }}</p>
     </template>
 
     <template x-if="supported && !showForm">
         <div>
             <flux:button
-                variant="primary"
                 icon="plus"
                 x-on:click="showForm = true"
             >
@@ -82,7 +81,7 @@
     </template>
 
     <template x-if="supported && showForm">
-        <div class="space-y-4 rounded-lg border border-line bg-code p-4">
+        <div class="space-y-4 rounded-lg">
             <flux:input
                 label="{{ __('Passkey name') }}"
                 x-model="name"
@@ -91,13 +90,12 @@
                 x-ref="passkeyNameInput"
                 x-init="$nextTick(() => $refs.passkeyNameInput?.focus())"
             />
-            <flux:text class="!mt-1">{{ __('Give this passkey a name to help you identify it later.') }}</flux:text>
+            <p class="text-sm text-muted">{{ __('Give this passkey a name to help you identify it later.') }}</p>
 
             <p x-show="error" x-text="error" x-cloak class="text-sm text-warn"></p>
 
             <div class="flex gap-2">
                 <flux:button
-                    variant="primary"
                     x-on:click="register()"
                     x-bind:disabled="loading || !name.trim()"
                 >

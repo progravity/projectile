@@ -20,74 +20,56 @@ class Integrations extends Component
 {
     use ActsInAccount;
 
-    /** @var array<string, mixed> Integration names, by public ID. */
-    public array $names = [];
+    /** The public ID of the integration being edited, or empty. */
+    public string $editing = '';
 
-    /** @var array<string, mixed> Integration roles, by public ID. */
-    public array $roles = [];
-
-    /** @var array<string, mixed> Fixed models, by public ID. */
-    public array $models = [];
+    /** @var array<string, mixed> The integration being edited. */
+    public array $editForm = ['name' => '', 'role' => '', 'model' => ''];
 
     /** @var array<string, mixed> */
     public array $integrationForm = ['name' => '', 'role' => IntegrationRole::Builder->value, 'model' => ''];
 
-    public function mount(): void
-    {
-        foreach ($this->account()->integrations as $integration) {
-            $this->remember($integration);
-        }
-    }
-
     public function create(CreateIntegration $createIntegration): void
     {
-        $integration = $this->change(
+        $this->change(
             fn () => $createIntegration->handle($this->account(), $this->integrationForm),
             'integrationForm',
             'manage',
         );
 
-        $this->remember($integration);
         $this->reset('integrationForm');
     }
 
-    public function rename(string $integrationId, RenameIntegration $renameIntegration): void
+    public function edit(string $integrationId): void
     {
         $integration = $this->integration($integrationId);
 
-        $this->change(
-            fn () => $renameIntegration->handle($integration, ['name' => $this->names[$integrationId] ?? null]),
-            "names.{$integrationId}",
-            'manage',
-        );
-
-        Flux::toast(variant: 'success', text: __('Integration renamed.'));
+        $this->resetErrorBag();
+        $this->editing = $integration->public_id;
+        $this->editForm = ['name' => $integration->name, 'role' => $integration->role->value, 'model' => $integration->model ?? ''];
     }
 
-    public function setRole(string $integrationId, SetIntegrationRole $setRole): void
+    public function cancelEdit(): void
     {
-        $integration = $this->integration($integrationId);
-
-        $this->change(
-            fn () => $setRole->handle($integration, ['role' => $this->roles[$integrationId] ?? null]),
-            "roles.{$integrationId}",
-            'manage',
-        );
-
-        Flux::toast(variant: 'success', text: __('Role changed.'));
+        $this->resetErrorBag();
+        $this->reset('editing', 'editForm');
     }
 
-    public function setModel(string $integrationId, SetIntegrationModel $setModel): void
+    /**
+     * Save the integration being edited: all of it, or none if a part is refused.
+     */
+    public function save(RenameIntegration $rename, SetIntegrationRole $setRole, SetIntegrationModel $setModel): void
     {
-        $integration = $this->integration($integrationId);
+        $integration = $this->integration($this->editing);
 
-        $this->change(
-            fn () => $setModel->handle($integration, ['model' => $this->models[$integrationId] ?? null]),
-            "models.{$integrationId}",
-            'manage',
-        );
+        $this->change(function () use ($integration, $rename, $setRole, $setModel): void {
+            $rename->handle($integration, ['name' => $this->editForm['name'] ?? null]);
+            $setRole->handle($integration, ['role' => $this->editForm['role'] ?? null]);
+            $setModel->handle($integration, ['model' => $this->editForm['model'] ?? null]);
+        }, 'editForm', 'manage');
 
-        Flux::toast(variant: 'success', text: __('Fixed model changed.'));
+        $this->reset('editing', 'editForm');
+        Flux::toast(variant: 'success', text: __('Integration saved.'));
     }
 
     public function switch(string $integrationId, bool $on, SwitchIntegration $switchIntegration): void
@@ -107,16 +89,6 @@ class Integrations extends Component
             'integrationRoles' => IntegrationRole::cases(),
             'address' => url('/mcp'),
         ]);
-    }
-
-    /**
-     * Fill in the fields that change an integration.
-     */
-    private function remember(Integration $integration): void
-    {
-        $this->names[$integration->public_id] = $integration->name;
-        $this->roles[$integration->public_id] = $integration->role->value;
-        $this->models[$integration->public_id] = $integration->model ?? '';
     }
 
     private function integration(string $integrationId): Integration

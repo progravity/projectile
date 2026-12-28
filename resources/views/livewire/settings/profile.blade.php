@@ -1,30 +1,15 @@
-<x-page>
-    @include('partials.settings-heading')
+<x-settings.layout route="profile.edit" :heading="__('Profile')" :subheading="__('Your name, and the email address you sign in with.')">
+    <form wire:submit="updateProfileInformation" class="space-y-5">
+        <flux:input wire:model="name" :label="__('Name')" type="text" required autocomplete="name" />
+        <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
 
-    <x-settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
-        <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+        @if ($this->hasUnverifiedEmail)
+            <p class="text-sm text-muted">
+                {{ __('Your email address is unverified.') }}
+                <button type="button" wire:click="resendVerificationNotification" class="link min-h-11">{{ __('Send the verification email again') }}</button>
+            </p>
+        @endif
 
-            <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
-
-                @if ($this->hasUnverifiedEmail)
-                    <div>
-                        <flux:text class="mt-4">
-                            {{ __('Your email address is unverified.') }}
-
-                            <flux:link class="text-sm cursor-pointer" wire:click.prevent="resendVerificationNotification">
-                                {{ __('Click here to re-send the verification email.') }}
-                            </flux:link>
-                        </flux:text>
-
-                    </div>
-                @endif
-            </div>
-
-            <div class="flex items-center gap-4">
-                <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
-            </div>
-        </form>
-    </x-settings.layout>
-</x-page>
+        <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+    </form>
+</x-settings.layout>

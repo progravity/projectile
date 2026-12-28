@@ -8,6 +8,7 @@ use App\Livewire\Concerns\ActsInAccount;
 use App\Models\Status;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -28,17 +29,24 @@ class StatusesAndLabels extends Component
             ->mapWithKeys(fn (Status $status): array => [$status->kind->value => $status->name])->all();
     }
 
-    public function renameStatus(string $kind, RenameStatus $renameStatus): void
+    /**
+     * Save every status name, or none if one is refused.
+     */
+    public function saveStatuses(RenameStatus $renameStatus): void
     {
-        $status = $this->account()->statuses()->where('kind', $kind)->firstOrFail();
+        DB::transaction(function () use ($renameStatus): void {
+            foreach ($this->account()->statuses as $status) {
+                $kind = $status->kind->value;
 
-        $this->change(
-            fn () => $renameStatus->handle($status, ['name' => $this->statusNames[$kind] ?? null]),
-            "statusNames.{$kind}",
-            'manage',
-        );
+                $this->change(
+                    fn () => $renameStatus->handle($status, ['name' => $this->statusNames[$kind] ?? null]),
+                    "statusNames.{$kind}",
+                    'manage',
+                );
+            }
+        });
 
-        Flux::toast(variant: 'success', text: __('Status renamed.'));
+        Flux::toast(variant: 'success', text: __('Statuses saved.'));
     }
 
     public function createLabel(CreateLabel $createLabel): void

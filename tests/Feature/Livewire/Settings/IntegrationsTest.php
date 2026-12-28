@@ -26,7 +26,7 @@ it('adds, renames and switches an integration', function () {
         ->set('integrationForm.name', 'Chat')->call('create')->assertHasNoErrors()->assertSet('integrationForm.name', '');
     $integration = $user->currentAccount->integrations()->sole();
 
-    $page->set("names.{$integration->public_id}", 'My Claude')->call('rename', $integration->public_id)
+    $page->call('edit', $integration->public_id)->set('editForm.name', 'My Claude')->call('save')->assertSet('editing', '')
         ->call('switch', $integration->public_id, false)->assertSee('Switch on');
 
     expect($integration->fresh())->name->toBe('My Claude')->is_active->toBeFalse();
@@ -47,14 +47,14 @@ it('refuses changes by a member who is not an administrator', function (string $
     Livewire::actingAs($member)->test(Integrations::class)
         ->assertDontSee(['Add integration', 'Switch off'])
         ->set('integrationForm.name', 'New')
+        ->set('editing', $integration->public_id)
+        ->set('editForm', ['name' => 'New', 'role' => 'planner', 'model' => ''])
         ->call($method, ...$arguments($integration))->assertForbidden();
 
     expect(Integration::sole())->name->toBe('Chat')->is_active->toBeTrue();
 })->with([
     'create' => ['create', fn () => []],
-    'rename' => ['rename', fn (Integration $integration) => [$integration->public_id]],
-    'setRole' => ['setRole', fn (Integration $integration) => [$integration->public_id]],
-    'setModel' => ['setModel', fn (Integration $integration) => [$integration->public_id]],
+    'save' => ['save', fn () => []],
     'switch' => ['switch', fn (Integration $integration) => [$integration->public_id, false]],
 ]);
 
@@ -63,6 +63,7 @@ it('cannot switch another account\'s integration', function () {
 
     Livewire::actingAs(User::factory()->withAccount()->create())->test(Integrations::class)
         ->call('switch', $integration->public_id, false)->assertNotFound();
+    Livewire::test(Integrations::class)->call('edit', $integration->public_id)->assertNotFound();
 
     expect($integration->fresh()->is_active)->toBeTrue();
 });
@@ -77,12 +78,21 @@ it('adds a Builder unless told otherwise, and changes its role and fixed model',
     expect($user->currentAccount->integrations()->where('name', 'Chat')->sole())
         ->role->toBe(IntegrationRole::Planner)->model->toBe('Fable 5.2');
 
-    $page->set("roles.{$code->public_id}", 'planner')->call('setRole', $code->public_id)
-        ->set("models.{$code->public_id}", 'Opus 5.6')->call('setModel', $code->public_id)->assertHasNoErrors();
+    $page->call('edit', $code->public_id)->assertSet('editForm', ['name' => 'Code', 'role' => 'builder', 'model' => ''])
+        ->set('editForm.role', 'planner')->set('editForm.model', 'Opus 5.6')->call('save')->assertHasNoErrors();
     expect($code->fresh())->role->toBe(IntegrationRole::Planner)->model->toBe('Opus 5.6');
 
-    $page->set("models.{$code->public_id}", '')->call('setModel', $code->public_id)
-        ->set("roles.{$code->public_id}", 'boss')->call('setRole', $code->public_id)
-        ->assertHasErrors("roles.{$code->public_id}.role");
-    expect($code->fresh())->role->toBe(IntegrationRole::Planner)->model->toBeNull();
+    $page->call('edit', $code->public_id)->set('editForm', ['name' => 'Renamed', 'role' => 'boss', 'model' => ''])->call('save')
+        ->assertHasErrors('editForm.role');
+    expect($code->fresh())->name->toBe('Code')->model->toBe('Opus 5.6');
+
+    $page->set('editForm.role', 'planner')->call('save')->assertHasNoErrors();
+    expect($code->fresh())->name->toBe('Renamed')->model->toBeNull();
+});
+
+it('still marks the current page of the settings after a change', function () {
+    Livewire::actingAs(User::factory()->withAccount()->create())->test(Integrations::class)
+        ->set('integrationForm.name', 'Claude')
+        ->call('create')->assertHasNoErrors()
+        ->assertSeeHtml('aria-current="page"');
 });
