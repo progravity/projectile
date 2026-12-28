@@ -103,10 +103,10 @@ it('groups what is waiting by what the person has to do', function () {
     Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])
         ->assertSeeInOrder([
             'Waiting on you', '5',
-            'Answer', 'No question asked', 'Which color?',
+            'Answer', 'Which color?',
             'Decide', 'Ask for keys',
             'Do by hand', 'Point the domain',
-            'Review', 'It is slow',
+            'Review', 'No question asked', 'Check the work', 'It is slow',
             'Next up',
         ])
         ->assertDontSeeText('Hidden by its question')
@@ -132,22 +132,41 @@ it('shows five rows of a group before all of them', function () {
         ->assertSee(['Question 4.', 'Question 6.'])->assertDontSee('Show all 7');
 });
 
-it('says what an issue that is next up waits on', function () {
+it('lists what is in progress, then the next issue, then what is to come', function () {
     $project = Project::factory()->create(['prefix' => 'CB']);
-    Epic::factory()->for($project)->withIssues(5)->create(['status' => EpicStatus::InProgress]);
+    $epic = Epic::factory()->for($project)->withIssues(9)->create(['status' => EpicStatus::InProgress]);
     $issues = $project->issues()->orderBy('number')->get();
-    $issues[1]->needs()->attach($issues[0]);
-    $issues[2]->status()->associate($project->account->statuses()->where('kind', StatusKind::InReview)->sole())->save();
-    $issues[3]->update(['is_ready' => false]);
+    $run = Run::factory()->for($epic)->create();
+    $end = fn (string $issue, RunOutcome $outcome, array $input) => app(RecordRunOutcome::class)
+        ->handle(app(StartRunEntry::class)->handle($run, $issue), $outcome, $input);
+    $end('CB-1', RunOutcome::NeedsReview, ['question' => 'Which color?', 'checks_passed' => false]);
+    $end('CB-2', RunOutcome::Stopped, ['note' => 'No test keys']);
+    $end('CB-3', RunOutcome::SetAside, []);
+    $issues[3]->needs()->attach($issues[1]);
+    $issues[5]->update(['is_ready' => false]);
 
     Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])
         ->assertSeeInOrder([
-            'Next up', 'Next', $issues[0]->title,
-            '2nd', $issues[1]->title, 'Waiting on CB-1', 'CB-2',
-            '3rd', $issues[2]->title, 'Waiting on your answer', 'CB-3',
-            '4th', $issues[3]->title, 'Not ready yet', 'CB-4',
+            'Next up',
+            'Now', $issues[1]->title, 'Stopped: No test keys', 'CB-2',
+            'Now', $issues[2]->title, 'Set aside', 'CB-3',
+            'Next', $issues[4]->title, 'CB-5',
+            '2nd', $issues[3]->title, 'Waiting on CB-2', 'CB-4',
+            '3rd', $issues[5]->title, 'Not ready yet', 'CB-6',
+            '4th', $issues[6]->title, 'CB-7',
         ])
-        ->assertDontSee('5th');
+        ->assertDontSeeText([$issues[0]->title, '5th']);
+
+    expect($epic->fresh()->nextIssue()->identifier())->toBe('CB-5');
+});
+
+it('calls nothing next when nothing can start', function () {
+    $project = Project::factory()->create();
+    Epic::factory()->for($project)->withIssues(1)->create(['status' => EpicStatus::InProgress]);
+    $project->issues()->sole()->update(['is_ready' => false]);
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->assertSeeInOrder(['Next up', '1st', 'Not ready yet']);
 });
 
 it('gives each epic in progress its own list of what is next', function () {

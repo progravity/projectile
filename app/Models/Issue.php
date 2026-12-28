@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RunOutcome;
 use App\Enums\StatusKind;
 use App\Models\Concerns\HasByline;
 use App\Models\Concerns\RecordsChanges;
@@ -90,6 +91,57 @@ class Issue extends Model
             StatusKind::InReview => $this->latestRunEntry?->checks_passed === true,
             default => false,
         };
+    }
+
+    public function isDone(): bool
+    {
+        return $this->status->kind === StatusKind::Done;
+    }
+
+    public function isCanceled(): bool
+    {
+        return $this->status->kind === StatusKind::Canceled;
+    }
+
+    public function isInReview(): bool
+    {
+        return $this->status->kind === StatusKind::InReview;
+    }
+
+    public function isInProgress(): bool
+    {
+        return $this->status->kind === StatusKind::InProgress;
+    }
+
+    /**
+     * Whether work on it has yet to start.
+     */
+    public function isToCome(): bool
+    {
+        return in_array($this->status->kind, [StatusKind::Backlog, StatusKind::Todo], true);
+    }
+
+    /**
+     * The question it waits in review with, or null if there is none.
+     */
+    public function question(): ?string
+    {
+        return $this->isInReview() ? $this->latestRunEntry?->question : null;
+    }
+
+    /**
+     * How the latest run left it unfinished, with the run's note, or null if
+     * it is not in progress or no run gave up on it.
+     */
+    public function setback(): ?string
+    {
+        $entry = $this->isInProgress() ? $this->latestRunEntry : null;
+
+        if ($entry === null || ! in_array($entry->outcome, [RunOutcome::SetAside, RunOutcome::Stopped], true)) {
+            return null;
+        }
+
+        return $entry->note === null ? $entry->outcome->label() : "{$entry->outcome->label()}: {$entry->note}";
     }
 
     /**

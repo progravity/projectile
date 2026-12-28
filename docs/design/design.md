@@ -192,13 +192,13 @@ Color and mode are saved on the user, so they follow the user to every device. A
 
    | Group | What is in it |
    | --- | --- |
-   | Answer | Issues a run ended as Needs review, showing the question, or the issue's title if there is no question |
+   | Answer | Issues In Review that have a question, showing the question |
    | Decide | Open follow-ups |
    | Do by hand | Unfinished issues labeled Manual |
-   | Review | Found issues not yet dealt with |
+   | Review | Issues In Review without a question, with the supporting line "Check the work", then Found issues not yet dealt with |
 
    A line separates groups, not rows. Leave out empty groups. A group shows five rows, then "Show all 12".
-4. **Next up**, linking to the run order. The left column says Next, 2nd, 3rd, 4th. A row has a supporting line only when something blocks it: "Waiting on CB-63", "Waiting on your answer" or "Not ready yet". With several epics in progress, give each its own short list under the epic's name.
+4. **Next up**, linking to the run order. Issues in progress come first, with "Now" in the left column. If the latest run set one aside or stopped on it, its supporting line says so with the run's note, in `warn`: "Stopped: There are no test keys". Then come four issues at most, as Next, 2nd, 3rd, 4th. "Next" is the issue the `get_next_issue` tool gives, and it goes ahead of the others. When nothing can start, there is no "Next" and the first is 1st. One of these has a supporting line only when something blocks it: "Waiting on CB-63" or "Not ready yet". Issues In Review are left out, since they are in Waiting on you. With several epics in progress, give each its own short list under the epic's name.
 
 Right sidebar: Epics (in progress and planned, with health, a progress bar, and a link to all epics), Latest run, Featured documents.
 

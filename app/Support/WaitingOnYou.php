@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Enums\StatusKind;
 use App\Models\Account;
 use App\Models\FollowUp;
 use App\Models\Issue;
@@ -36,7 +35,7 @@ readonly class WaitingOnYou
             ->with(['project:id,prefix', 'status', 'labels', 'latestRunEntry:id,issue_id,question'])
             ->orderBy('number')->get()
             ->groupBy(fn (Issue $issue): string => match (true) {
-                $issue->status->kind === StatusKind::InReview => 'review',
+                $issue->isInReview() => 'review',
                 $issue->hasLabel(Label::MANUAL) => 'manual',
                 default => 'found',
             });
@@ -70,17 +69,20 @@ readonly class WaitingOnYou
 
     /**
      * Each kind of thing that is waiting, by what the person has to do, most
-     * pressing first. One with nothing in it is left out.
+     * pressing first. One with nothing in it is left out. An issue in review
+     * with a question needs an answer, and one without needs its work checked.
      *
      * @return array<string, array{string, Collection<int, Issue>|Collection<int, FollowUp>}>
      */
     public function groups(): array
     {
+        [$asked, $unasked] = $this->inReview->partition(fn (Issue $issue): bool => $issue->question() !== null);
+
         return array_filter([
-            'answer' => [__('Answer'), $this->inReview],
+            'answer' => [__('Answer'), $asked],
             'decide' => [__('Decide'), $this->followUps],
             'do' => [__('Do by hand'), $this->manual],
-            'review' => [__('Review'), $this->found],
+            'review' => [__('Review'), $unasked->concat($this->found)],
         ], fn (array $group): bool => $group[1]->isNotEmpty());
     }
 

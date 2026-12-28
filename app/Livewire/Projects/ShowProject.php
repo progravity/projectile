@@ -13,7 +13,6 @@ use App\Models\EpicIssue;
 use App\Models\FollowUp;
 use App\Models\PickUpStep;
 use App\Models\Project;
-use App\Models\RunEntry;
 use App\Support\WaitingOnYou;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -122,7 +121,6 @@ class ShowProject extends Component
             'epics' => $inProgress->concat($planned),
             'epicCount' => $project->epics()->count(),
             'latestRun' => $latestRun,
-            'outcomes' => $latestRun?->entries->countBy(fn (RunEntry $entry): string => $entry->outcome?->label() ?? __('No outcome yet')) ?? collect(),
             'featured' => $project->documents()->select(['id', 'public_id', 'title'])
                 ->where('is_featured', true)->orderBy('title')->orderBy('id')->get(),
         ])->title($project->name)->layoutData(['project' => $project, 'section' => 'home']);

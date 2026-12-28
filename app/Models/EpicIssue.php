@@ -34,7 +34,7 @@ class EpicIssue extends Model
         'issue:id,project_id,number,title,status_id,is_ready',
         'issue.project:id,prefix',
         'issue.status',
-        'issue.latestRunEntry:id,issue_id,checks_passed',
+        'issue.latestRunEntry:id,issue_id,outcome,checks_passed,question,note',
         'issue.needs:id,project_id,number,status_id',
         'issue.needs.project:id,prefix',
         'issue.needs.status',
@@ -77,13 +77,13 @@ class EpicIssue extends Model
     }
 
     /**
-     * What the row waits on, in a few words for a list of what is next, or
-     * null if it is ready.
+     * What holds the row up, in a few words for a list of what is next, or
+     * null if nothing does.
      */
     public function waitsOn(): ?string
     {
-        if ($this->issue->status->kind === StatusKind::InReview) {
-            return __('Waiting on your answer');
+        if ($this->issue->isInProgress()) {
+            return $this->issue->setback();
         }
 
         if ($this->isWaiting()) {
@@ -95,6 +95,44 @@ class EpicIssue extends Model
         }
 
         return __('Not ready yet');
+    }
+
+    /**
+     * Whether it is still to come and not marked ready for a run, whatever it
+     * waits on.
+     */
+    public function isUnready(): bool
+    {
+        return $this->issue->status->kind === StatusKind::Backlog
+            || ($this->issue->status->kind === StatusKind::Todo && ! $this->issue->is_ready);
+    }
+
+    /**
+     * The issues the row needs, and which of them it still waits on, or null
+     * if it needs none.
+     */
+    public function needsLine(): ?string
+    {
+        $needs = $this->issue->needs;
+        $unfinished = $this->unfinishedNeeds();
+
+        if ($needs->isEmpty()) {
+            return null;
+        }
+
+        $issues = $needs->map->identifier()->join(', ');
+
+        if ($needs->every(fn (Issue $needed): bool => $needed->isDone())) {
+            return $needs->count() === 1
+                ? __('Needs :issues (finished)', ['issues' => $issues])
+                : __('Needs :issues (all finished)', ['issues' => $issues]);
+        }
+
+        return $unfinished->isEmpty() || $unfinished->count() === $needs->count()
+            ? __('Needs :issues', ['issues' => $issues])
+            : __('Needs :issues (waiting on :unfinished)', [
+                'issues' => $issues, 'unfinished' => $unfinished->map->identifier()->join(', '),
+            ]);
     }
 
     /**

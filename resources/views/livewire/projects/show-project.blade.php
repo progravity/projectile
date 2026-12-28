@@ -3,7 +3,7 @@
         <div class="min-w-0 max-sm:w-full sm:flex-1">
             <h1 class="text-title break-words">{{ $project->name }}</h1>
             @if ($inProgress->count() === 1)
-                @php($epic = $inProgress->first())
+                @php $epic = $inProgress->first(); @endphp
                 <p class="mt-1.5 text-muted">{{ trans_choice(':epic is in progress, with :finished of :count issue finished.|:epic is in progress, with :finished of :count issues finished.', $epic->runOrder->count(), ['epic' => $epic->name, 'finished' => $epic->finishedCount()]) }}</p>
             @elseif ($inProgress->count() > 1)
                 <p class="mt-1.5 text-muted">{{ __(':count epics are in progress.', ['count' => $inProgress->count()]) }}</p>
@@ -106,7 +106,8 @@
                             </x-row>
                         @else
                             <x-row wire:key="waiting-{{ $item->identifier() }}" :label="$loop->first ? $label : ''" :lead="$loop->first && $group === 'answer'" :ruled="$loop->first" :issue="$item">
-                                <span class="font-medium whitespace-pre-line">{{ ($group === 'answer' ? $item->latestRunEntry?->question : null) ?? $item->title }}</span>
+                                <span class="font-medium whitespace-pre-line">{{ $item->question() ?? $item->title }}</span>
+                                <x-slot:supporting>@if ($group === 'review' && $item->isInReview()){{ __('Check the work') }}@endif</x-slot:supporting>
                             </x-row>
                         @endif
                     @endforeach
@@ -134,15 +135,23 @@
                 @if ($inProgress->count() > 1)
                     <h3 class="mb-3 font-bold"><a href="{{ route('epics.show', $epic) }}#run-order" wire:navigate class="link font-bold">{{ $epic->name }}</a></h3>
                 @endif
-                @php($rows = $epic->upNext())
+                @php
+                    $rows = $epic->upNext();
+                    $next = $epic->nextIssue();
+                    $inHand = $rows->filter(fn ($row) => $row->issue->isInProgress())->count();
+                @endphp
                 @if ($rows->isEmpty())
                     <p class="text-muted">{{ __('Nothing is left to start.') }}</p>
                 @else
                     <ol>
                         @foreach ($rows as $row)
-                            <x-row wire:key="next-{{ $row->issue->identifier() }}" :label="$loop->first ? __('Next') : Number::ordinal($loop->iteration)" :lead="$loop->first" :issue="$row->issue">
+                            @php
+                                $isNow = $row->issue->isInProgress();
+                                $isNext = $next?->is($row->issue) === true;
+                            @endphp
+                            <x-row wire:key="next-{{ $row->issue->identifier() }}" :label="match (true) { $isNow => __('Now'), $isNext => __('Next'), default => Number::ordinal($loop->iteration - $inHand) }" :lead="$isNow || $isNext" :issue="$row->issue">
                                 {{ $row->issue->title }}
-                                <x-slot:supporting>{{ $row->waitsOn() }}</x-slot:supporting>
+                                <x-slot:supporting>@if ($row->waitsOn())<span @class(['text-warn' => $isNow, 'whitespace-pre-line'])>{{ $row->waitsOn() }}</span>@endif</x-slot:supporting>
                             </x-row>
                         @endforeach
                     </ol>
@@ -174,9 +183,7 @@
             @if ($latestRun === null)
                 <p class="text-muted">{{ __('No runs yet.') }}</p>
             @else
-                <p><a href="{{ route('runs.show', $latestRun) }}" wire:navigate class="link">{{ $latestRun->epic->name ?? $latestRun->issue?->identifier() }}</a>, <time datetime="{{ $latestRun->started_at->toIso8601String() }}" title="{{ $latestRun->started_at->toDayDateTimeString() }} UTC">{{ $latestRun->started_at->format('M j') }}</time></p>
-                <p class="mt-0.5">{{ $latestRun->result->label() }}@if ($outcomes->isNotEmpty()): {{ $outcomes->map(fn (int $count, string $outcome) => $count.' '.Str::lower($outcome))->join(', ') }}@endif</p>
-                <x-byline :of="$latestRun" class="mt-0.5 text-xs!" />
+                <x-latest-run :run="$latestRun" />
             @endif
         </x-details.section>
 

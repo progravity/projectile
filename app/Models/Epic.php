@@ -6,7 +6,6 @@ use App\Enums\EpicHealth;
 use App\Enums\EpicStatus;
 use App\Enums\RunOutcome;
 use App\Enums\RunResult;
-use App\Enums\StatusKind;
 use App\Models\Concerns\HasByline;
 use App\Models\Concerns\RecordsChanges;
 use Database\Factories\EpicFactory;
@@ -114,17 +113,20 @@ class Epic extends Model
     }
 
     /**
-     * The first rows of the run order that are still to come: those not
-     * started, and those that wait on an answer.
+     * The rows in progress, then the next issue, then the first of the others
+     * that are still to come. What is in review waits on a person instead.
      *
      * @return Collection<int, EpicIssue>
      */
-    public function upNext(int $count = 4): Collection
+    public function upNext(int $toCome = 4): Collection
     {
-        return $this->standing()
-            ->filter(fn (EpicIssue $row): bool => ! $row->issue->isFinished()
-                && in_array($row->issue->status->kind, [StatusKind::Backlog, StatusKind::Todo, StatusKind::InReview], true))
-            ->take($count)->values();
+        $next = $this->nextIssue();
+        [$following, $rest] = $this->standing()
+            ->filter(fn (EpicIssue $row): bool => $row->issue->isToCome())
+            ->partition(fn (EpicIssue $row): bool => $next?->is($row->issue) === true);
+
+        return $this->standing()->filter(fn (EpicIssue $row): bool => $row->issue->isInProgress())
+            ->concat($following->concat($rest)->take($toCome))->values();
     }
 
     /**
