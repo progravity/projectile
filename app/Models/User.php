@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Contracts\Author;
+use App\Enums\ThemeColor;
+use App\Enums\ThemeMode;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,6 +34,8 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property ThemeColor $theme_color
+ * @property ThemeMode $theme_mode
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -43,6 +47,17 @@ class User extends Authenticatable implements Author, MustVerifyEmail, OAuthenti
     use HasAccounts, HasApiTokens, HasFactory, HasPublicId, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'current_account_id' => null,
+        'theme_color' => ThemeColor::DEFAULT->value,
+        'theme_mode' => ThemeMode::DEFAULT->value,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -52,6 +67,8 @@ class User extends Authenticatable implements Author, MustVerifyEmail, OAuthenti
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'theme_color' => ThemeColor::class,
+            'theme_mode' => ThemeMode::class,
         ];
     }
 

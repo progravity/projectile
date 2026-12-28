@@ -1,7 +1,7 @@
 # Database schema
 
 Every table, from the live local database (MySQL 8.4) after the migration
-`2026_12_30_100001`. A fresh database built from the migrations is identical.
+`2026_12_31_100000`. A fresh database built from the migrations is identical.
 
 - Every `id` is an internal key and is never shown. A `public_id` is a prefix,
   an underscore, 18 random characters and 2 check characters.
@@ -500,11 +500,11 @@ The change history: one line for each change.
 
 ## The Auth package’s
 
-`users` is Laravel’s table. The package adds `public_id` and `current_account_id` to it. Fortify adds the two-factor columns. Projectile adds the last three columns of `accounts`.
+`users` is Laravel’s table. The package adds `public_id` and `current_account_id` to it. Fortify adds the two-factor columns. Projectile adds the theme columns to it, and the last three columns of `accounts`.
 
 ### users
 
-A person who signs in.
+A person who signs in, with the color and mode they have the app in.
 
 | Column | Type | Null | Refers to |
 | --- | --- | --- | --- |
@@ -521,6 +521,8 @@ A person who signs in.
 | `remember_token` | varchar(100) | yes |  |
 | `created_at` | timestamp | yes |  |
 | `updated_at` | timestamp | yes |  |
+| `theme_color` | varchar(20) | no |  |
+| `theme_mode` | varchar(20) | no |  |
 
 - Primary key: `id`
 - Unique: `email`; `public_id`
