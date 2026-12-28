@@ -77,6 +77,27 @@ class EpicIssue extends Model
     }
 
     /**
+     * What the row waits on, in a few words for a list of what is next, or
+     * null if it is ready.
+     */
+    public function waitsOn(): ?string
+    {
+        if ($this->issue->status->kind === StatusKind::InReview) {
+            return __('Waiting on your answer');
+        }
+
+        if ($this->isWaiting()) {
+            return __('Waiting on :issues', ['issues' => $this->unfinishedNeeds()->map->identifier()->join(', ', __(' and '))]);
+        }
+
+        if ($this->canStart()) {
+            return null;
+        }
+
+        return __('Not ready yet');
+    }
+
+    /**
      * Whether a run could start on the row's issue now.
      */
     public function canStart(): bool

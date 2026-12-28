@@ -68,6 +68,22 @@ readonly class WaitingOnYou
         return $counts;
     }
 
+    /**
+     * Each kind of thing that is waiting, by what the person has to do, most
+     * pressing first. One with nothing in it is left out.
+     *
+     * @return array<string, array{string, Collection<int, Issue>|Collection<int, FollowUp>}>
+     */
+    public function groups(): array
+    {
+        return array_filter([
+            'answer' => [__('Answer'), $this->inReview],
+            'decide' => [__('Decide'), $this->followUps],
+            'do' => [__('Do by hand'), $this->manual],
+            'review' => [__('Review'), $this->found],
+        ], fn (array $group): bool => $group[1]->isNotEmpty());
+    }
+
     public function count(): int
     {
         return $this->inReview->count() + $this->followUps->count() + $this->manual->count() + $this->found->count();

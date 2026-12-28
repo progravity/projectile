@@ -2,7 +2,7 @@ import {
     defineConfig
 } from 'vite';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { local } from 'laravel-vite-plugin/fonts';
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
@@ -15,8 +15,12 @@ export default defineConfig({
             ],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600, 700],
+                local('Figtree', {
+                    variants: [{ src: 'resources/fonts/figtree-latin.woff2', weight: '300 900' }],
+                }),
+                local('DM Mono', {
+                    variants: [{ src: 'resources/fonts/dm-mono-latin.woff2', weight: 400 }],
+                    preload: false,
                 }),
             ],
         }),

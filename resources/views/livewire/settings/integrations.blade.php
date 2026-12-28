@@ -1,7 +1,5 @@
-<section class="w-full">
+<x-page>
     @include('partials.settings-heading')
-
-    <flux:heading level="2" class="sr-only">{{ __('Integrations') }}</flux:heading>
 
     <x-settings.layout :heading="__('Integrations')" :subheading="__('The AI connections to :account', ['account' => $account->name])">
         <div class="space-y-10">
@@ -10,8 +8,8 @@
                     @php($id = $integration->public_id)
                     <article wire:key="integration-{{ $id }}" class="space-y-2">
                         <div class="flex items-center gap-2">
-                            <flux:heading level="3">{{ $integration->name }}</flux:heading>
-                            <flux:badge size="sm" :color="$integration->is_active ? 'green' : 'zinc'">{{ $integration->is_active ? __('On') : __('Off') }}</flux:badge>
+                            <h3 class="font-bold">{{ $integration->name }}</h3>
+                            <flux:badge size="sm">{{ $integration->is_active ? __('On') : __('Off') }}</flux:badge>
                             <flux:badge size="sm">{{ $integration->role->label() }}</flux:badge>
                             @if ($integration->model)
                                 <flux:text size="sm">{{ $integration->model }}</flux:text>
@@ -27,7 +25,7 @@
                         </flux:text>
                         @can('manage', $account)
                             <form wire:submit="rename('{{ $id }}')">
-                                <div class="flex gap-2">
+                                <div class="flex flex-wrap gap-2 [&>[data-flux-input]]:min-w-40 [&>[data-flux-input]]:flex-1">
                                     <flux:input wire:model="names.{{ $id }}" maxlength="50" :aria-label="__('Name for :integration', ['integration' => $integration->name])" />
                                     <flux:button type="submit">{{ __('Rename') }}</flux:button>
                                     @if ($integration->is_active)
@@ -39,7 +37,7 @@
                                 <flux:error name="names.{{ $id }}.name" />
                             </form>
                             <form wire:submit="setRole('{{ $id }}')">
-                                <div class="flex gap-2">
+                                <div class="flex flex-wrap gap-2 [&>[data-flux-input]]:min-w-40 [&>[data-flux-input]]:flex-1">
                                     <flux:select wire:model="roles.{{ $id }}" :aria-label="__('Role of :integration', ['integration' => $integration->name])">
                                         @foreach ($integrationRoles as $role)
                                             <flux:select.option :value="$role->value">{{ $role->label() }}</flux:select.option>
@@ -50,7 +48,7 @@
                                 <flux:error name="roles.{{ $id }}.role" />
                             </form>
                             <form wire:submit="setModel('{{ $id }}')">
-                                <div class="flex gap-2">
+                                <div class="flex flex-wrap gap-2 [&>[data-flux-input]]:min-w-40 [&>[data-flux-input]]:flex-1">
                                     <flux:input wire:model="models.{{ $id }}" maxlength="100" :placeholder="__('States its model in each run')" :aria-label="__('Fixed model of :integration', ['integration' => $integration->name])" />
                                     <flux:button type="submit">{{ __('Set model') }}</flux:button>
                                 </div>
@@ -77,14 +75,14 @@
             </section>
 
             <section class="space-y-4">
-                <flux:heading level="3">{{ __('How to connect') }}</flux:heading>
+                <h3 class="font-bold">{{ __('How to connect') }}</h3>
                 <flux:input :value="$address" :label="__('Address')" readonly copyable />
                 <div class="space-y-1">
-                    <flux:heading level="4">{{ __('Claude chat') }}</flux:heading>
+                    <h4 class="font-semibold">{{ __('Claude chat') }}</h4>
                     <flux:text>{{ __('In Claude’s settings, open Connectors, add a custom connector with the address above, then choose Connect.') }}</flux:text>
                 </div>
                 <div class="space-y-2">
-                    <flux:heading level="4">{{ __('Claude Code') }}</flux:heading>
+                    <h4 class="font-semibold">{{ __('Claude Code') }}</h4>
                     <flux:text>{{ __('Run this in a terminal. Then open Claude Code, type /mcp, choose projectile and authenticate.') }}</flux:text>
                     <flux:input value="claude mcp add --transport http --scope user projectile {{ $address }}" :aria-label="__('Command for Claude Code')" readonly copyable class="font-mono" />
                 </div>
@@ -92,4 +90,4 @@
             </section>
         </div>
     </x-settings.layout>
-</section>
+</x-page>

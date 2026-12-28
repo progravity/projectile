@@ -1,10 +1,5 @@
 @props(['entry'])
 
-@php($color = match ($entry->outcome) {
-    App\Enums\RunOutcome::Closed => 'green',
-    App\Enums\RunOutcome::NeedsReview, App\Enums\RunOutcome::SetAside => 'amber',
-    App\Enums\RunOutcome::Stopped => 'red',
-    null => 'zinc',
-})
+@php($isClosed = in_array($entry->outcome, [App\Enums\RunOutcome::Closed, null], true))
 
-<flux:badge size="sm" :$color>{{ $entry->outcome?->label() ?? __('No outcome yet') }}</flux:badge>
+<span {{ $attributes->class(['text-sm', 'text-muted' => $isClosed, 'font-semibold text-warn' => ! $isClosed]) }}>{{ $entry->outcome?->label() ?? __('No outcome yet') }}</span>

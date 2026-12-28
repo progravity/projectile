@@ -1,24 +1,21 @@
-<div class="flex items-start max-md:flex-col">
-    <div class="me-10 w-full pb-4 md:w-[220px]">
-        <flux:navlist aria-label="{{ __('Settings') }}">
-            <flux:navlist.item :href="route('profile.edit')" wire:navigate>{{ __('Profile') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('statuses-and-labels.edit')" wire:navigate>{{ __('Statuses and labels') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('issue-template.edit')" wire:navigate>{{ __('Issue template') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('workflow-facts.edit')" wire:navigate>{{ __('Workflow facts') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('integrations.edit')" wire:navigate>{{ __('Integrations') }}</flux:navlist.item>
-        </flux:navlist>
-    </div>
+@props(['heading' => '', 'subheading' => ''])
 
-    <flux:separator class="md:hidden" />
+<nav aria-label="{{ __('Settings') }}" class="mt-5 flex flex-wrap gap-x-6 border-b border-line text-sm">
+    @foreach ([
+        'profile.edit' => __('Profile'),
+        'security.edit' => __('Security'),
+        'statuses-and-labels.edit' => __('Statuses and labels'),
+        'issue-template.edit' => __('Issue template'),
+        'workflow-facts.edit' => __('Workflow facts'),
+        'integrations.edit' => __('Integrations'),
+    ] as $route => $label)
+        <a href="{{ route($route) }}" wire:navigate @if (request()->routeIs($route)) aria-current="page" @endif class="-mb-px flex min-h-11 items-center border-b-2 border-transparent font-medium text-ink2 hover:text-ink hover:underline aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent">{{ $label }}</a>
+    @endforeach
+</nav>
 
-    <div class="flex-1 self-stretch max-md:pt-6">
-        <flux:heading>{{ $heading ?? '' }}</flux:heading>
-        <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
+<div class="mt-8">
+    <h2 class="text-section">{{ $heading }}</h2>
+    <p class="mt-1 text-muted">{{ $subheading }}</p>
 
-        <div class="mt-5 w-full max-w-lg">
-            {{ $slot }}
-        </div>
-    </div>
+    <div class="mt-6">{{ $slot }}</div>
 </div>

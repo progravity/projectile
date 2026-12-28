@@ -1,8 +1,8 @@
-<div class="max-w-5xl space-y-6">
-    <flux:link :href="route('projects.show', $project->prefix)" wire:navigate>{{ $project->name }}</flux:link>
+<x-page>
+    <x-trail :links="[$project->name => route('projects.show', $project->prefix)]" />
 
-    <section class="space-y-4">
-        <flux:heading size="xl" level="1">{{ __('Issues') }}</flux:heading>
+    <section class="space-y-6">
+        <h1 class="text-title break-words">{{ __('Issues') }}</h1>
 
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
             <flux:select wire:model.live="status" :label="__('Status')">
@@ -33,35 +33,26 @@
         @if ($issues->isEmpty())
             <flux:text>{{ __('No issues to show.') }}</flux:text>
         @else
-            <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+            <ul>
                 @foreach ($issues as $issue)
-                    <li wire:key="issue-{{ $issue->identifier() }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                        <flux:text class="w-16 shrink-0">{{ $issue->identifier() }}</flux:text>
-                        <flux:link :href="route('issues.show', $issue->identifier())" wire:navigate>{{ $issue->title }}</flux:link>
-                        <flux:spacer />
-                        @if ($issue->is_ready)
-                            <flux:badge size="sm" color="green">{{ __('Ready') }}</flux:badge>
-                        @endif
-                        @if ($issue->domain)
-                            <flux:badge size="sm" color="sky">{{ $issue->domain->name }}</flux:badge>
-                        @endif
-                        @foreach ($issue->labels as $item)
-                            <flux:badge size="sm">{{ $item->name }}</flux:badge>
-                        @endforeach
-                        <flux:text size="sm" class="w-24 text-end">{{ $issue->status->name }}</flux:text>
-                    </li>
+                    <x-row wire:key="issue-{{ $issue->identifier() }}" :$issue>
+                        <a href="{{ route('issues.show', $issue->identifier()) }}" wire:navigate class="text-ink hover:underline">{{ $issue->title }}</a>
+                        <x-slot:supporting>
+                            {{ collect([$issue->status->name, $issue->is_ready ? __('Ready') : null, $issue->domain?->name, ...$issue->labels->pluck('name')])->filter()->join(' · ') }}
+                        </x-slot:supporting>
+                    </x-row>
                 @endforeach
             </ul>
             {{ $issues->links() }}
         @endif
 
         @can('contribute', $account)
-            <form wire:submit="createIssue" class="max-w-2xl space-y-3">
-                <flux:heading level="2">{{ __('Add an issue') }}</flux:heading>
+            <form wire:submit="createIssue" id="new-issue" class="scroll-mt-16 space-y-4 pt-6">
+                <h2 class="text-section">{{ __('Add an issue') }}</h2>
                 <flux:input wire:model="issueForm.title" :label="__('Title')" required />
                 <flux:textarea wire:model="issueForm.description" :label="__('Description (optional)')" rows="14" />
-                <flux:button type="submit" size="sm">{{ __('Add issue') }}</flux:button>
+                <flux:button type="submit" variant="primary">{{ __('Add issue') }}</flux:button>
             </form>
         @endcan
     </section>
-</div>
+</x-page>

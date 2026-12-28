@@ -97,7 +97,8 @@ class EditProject extends Component
             'project' => $project,
             'domains' => $project->domains,
             'inherited' => $this->account()->workflow_facts ?? [],
-        ])->title(__('Edit :project', ['project' => $project->name]));
+        ])->title(__('Edit :project', ['project' => $project->name]))
+            ->layoutData(['project' => $project, 'section' => '']);
     }
 
     private function domain(string $domainId): Domain

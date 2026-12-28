@@ -136,7 +136,8 @@ class ShowIssue extends Component
             'statuses' => $account->statuses,
             'domains' => $issue->project->domains,
             'labelGroups' => $account->labels->groupBy(fn ($label) => $label->group ?? ''),
-        ])->title("{$this->identifier} {$issue->title}");
+        ])->title("{$this->identifier} {$issue->title}")
+            ->layoutData(['project' => $issue->project, 'section' => 'issues']);
     }
 
     private function issue(): Issue

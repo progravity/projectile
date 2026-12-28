@@ -1,6 +1,6 @@
 @props(['row', 'milestones'])
 
-<div {{ $attributes->class('max-w-2xl space-y-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700') }}>
+<div {{ $attributes->class('space-y-4 border-s-2 border-field py-2 ps-4') }}>
     <flux:error name="rowForm.issue" />
 
     <form wire:submit="saveRow" class="space-y-3">

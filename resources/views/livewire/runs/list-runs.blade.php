@@ -1,0 +1,22 @@
+<x-page>
+    <x-trail :links="[$project->name => route('projects.show', $project->prefix)]" />
+    <h1 class="text-title">{{ __('Runs') }}</h1>
+
+    @if ($runs->isEmpty())
+        <p class="mt-6 text-muted">{{ __('No runs yet.') }}</p>
+    @else
+        <ul class="mt-6">
+            @foreach ($runs as $run)
+                <x-row wire:key="run-{{ $run->public_id }}">
+                    <a href="{{ route('runs.show', $run) }}" wire:navigate class="link">{{ __('Run on :subject', ['subject' => $run->epic->name ?? $run->issue?->identifier()]) }}</a>
+                    <x-slot:supporting><x-byline :of="$run" :at="$run->started_at" /></x-slot:supporting>
+                    <x-slot:end>
+                        <p>{{ $run->result->label() }}</p>
+                        <p class="text-muted">{{ trans_choice(':count issue worked|:count issues worked', $run->entries_count) }}</p>
+                    </x-slot:end>
+                </x-row>
+            @endforeach
+        </ul>
+        {{ $runs->links() }}
+    @endif
+</x-page>

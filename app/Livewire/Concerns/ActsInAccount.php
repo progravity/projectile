@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Livewire\Shell\Sidebar;
 use App\Models\Account;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,10 @@ trait ActsInAccount
         $this->resetErrorBag();
 
         try {
-            return DB::transaction($change);
+            $result = DB::transaction($change);
+            $this->dispatch('account-changed')->to(Sidebar::class);
+
+            return $result;
         } catch (ValidationException $exception) {
             if ($form === '') {
                 throw $exception;

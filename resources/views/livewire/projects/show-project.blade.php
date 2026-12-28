@@ -1,228 +1,210 @@
-<div class="max-w-5xl space-y-10">
-    <div class="flex flex-wrap items-center gap-3">
-        <flux:heading size="xl" level="1">{{ $project->name }}</flux:heading>
-        <flux:badge>{{ $project->prefix }}</flux:badge>
-        <flux:spacer />
-        <flux:button size="sm" :href="route('projects.issues', $project->prefix)" wire:navigate>{{ __('Issues') }}</flux:button>
-        <flux:button size="sm" :href="route('projects.follow-ups', $project->prefix)" wire:navigate>{{ __('Follow-ups') }}</flux:button>
+<x-page>
+    <header class="flex flex-wrap items-start justify-between gap-4">
+        <div class="min-w-0 max-sm:w-full sm:flex-1">
+            <h1 class="text-title break-words">{{ $project->name }}</h1>
+            @if ($inProgress->count() === 1)
+                @php($epic = $inProgress->first())
+                <p class="mt-1.5 text-muted">{{ trans_choice(':epic is in progress, with :finished of :count issue finished.|:epic is in progress, with :finished of :count issues finished.', $epic->runOrder->count(), ['epic' => $epic->name, 'finished' => $epic->finishedCount()]) }}</p>
+            @elseif ($inProgress->count() > 1)
+                <p class="mt-1.5 text-muted">{{ __(':count epics are in progress.', ['count' => $inProgress->count()]) }}</p>
+            @elseif ($project->description)
+                <x-markdown :text="$project->description" class="mt-1.5 text-muted" />
+            @endif
+        </div>
         @can('contribute', $account)
-            <flux:button size="sm" :href="route('projects.edit', $project->prefix)" wire:navigate>{{ __('Edit project') }}</flux:button>
+            <flux:button variant="primary" :href="route('projects.issues', $project->prefix).'#new-issue'" wire:navigate>{{ __('New issue') }}</flux:button>
         @endcan
-    </div>
+    </header>
 
-    <section class="space-y-4">
-        <div class="flex items-start gap-3">
+    <section aria-labelledby="pick-up" class="mt-10">
+        <div class="flex items-start justify-between gap-3">
             <div>
-                <flux:heading size="lg" level="2">{{ __('Pick up here') }}</flux:heading>
+                <h2 id="pick-up" class="text-section">{{ __('Pick up here') }}</h2>
                 @if ($project->pickUpList)
-                    <x-author :of="$project->pickUpList" :at="$project->pickUpList->written_at" />
+                    <x-byline :of="$project->pickUpList" :at="$project->pickUpList->written_at" :verb="__('Written by')" class="mt-1" />
                 @endif
             </div>
-            <flux:spacer />
             @if (! $editingPickUp)
                 @can('contribute', $account)
-                    <flux:button size="sm" wire:click="editPickUp">{{ __('Edit steps') }}</flux:button>
+                    <flux:button variant="ghost" wire:click="editPickUp">{{ __('Edit steps') }}</flux:button>
                 @endcan
             @endif
         </div>
 
         @if ($editingPickUp)
-            <form wire:submit="savePickUp" class="max-w-3xl space-y-6">
+            <form wire:submit="savePickUp" class="mt-6 space-y-6">
                 @foreach ($steps as $place => $step)
-                    <div wire:key="edit-step-{{ $place }}" class="space-y-3 border-s-2 border-zinc-200 ps-4 dark:border-zinc-700">
+                    <div wire:key="edit-step-{{ $place }}" class="space-y-3 border-t border-line pt-5">
                         <flux:input wire:model="steps.{{ $place }}.text" :label="__('Step :number', ['number' => $place + 1])" maxlength="1000" />
-                        <flux:textarea wire:model="steps.{{ $place }}.command" :label="__('Command or prompt to copy (optional)')" rows="2" />
+                        <flux:textarea wire:model="steps.{{ $place }}.command" :label="__('Command or prompt to copy (optional)')" rows="2" class="font-mono" />
                         <div class="flex gap-2">
                             @if ($place > 0)
-                                <flux:button type="button" size="xs" wire:click="raiseStep({{ $place }})" :aria-label="__('Move step :number up', ['number' => $place + 1])">{{ __('Move up') }}</flux:button>
+                                <flux:button type="button" size="sm" wire:click="raiseStep({{ $place }})" :aria-label="__('Move step :number up', ['number' => $place + 1])">{{ __('Move up') }}</flux:button>
                             @endif
-                            <flux:button type="button" size="xs" wire:click="removeStep({{ $place }})" :aria-label="__('Remove step :number', ['number' => $place + 1])">{{ __('Remove') }}</flux:button>
+                            <flux:button type="button" size="sm" wire:click="removeStep({{ $place }})" :aria-label="__('Remove step :number', ['number' => $place + 1])">{{ __('Remove') }}</flux:button>
                         </div>
                     </div>
                 @endforeach
                 <flux:error name="steps" />
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
                     <flux:button type="button" wire:click="addStep">{{ __('Add a step') }}</flux:button>
                     <flux:button type="button" wire:click="cancelPickUp">{{ __('Cancel') }}</flux:button>
                 </div>
             </form>
         @elseif ($project->pickUpSteps->isEmpty())
-            <flux:text>{{ __('No steps yet.') }}</flux:text>
+            <p class="mt-4 text-muted">{{ __('No steps yet.') }}</p>
         @else
-            <ol class="space-y-4">
+            <x-path class="mt-[22px]">
                 @foreach ($project->pickUpSteps as $step)
-                    <li wire:key="step-{{ $step->public_id }}-{{ $step->is_done ? 'done' : 'open' }}" class="space-y-2">
-                        <label class="flex items-start gap-3 text-sm">
-                            <input type="checkbox" class="mt-0.5 size-4 shrink-0" wire:change="tickStep('{{ $step->public_id }}', {{ $step->is_done ? 'false' : 'true' }})" @checked($step->is_done) @cannot('contribute', $account) disabled @endcannot />
-                            <span @class(['min-w-0 break-words', 'text-zinc-500 line-through dark:text-zinc-400' => $step->is_done])>{{ $step->text }}</span>
-                        </label>
+                    <x-path.step
+                        wire:key="step-{{ $step->public_id }}"
+                        :state="match (true) { $step->is_done => 'finished', $step->is($currentStep) => 'current', default => 'upcoming' }"
+                        :number="$loop->iteration"
+                        :last="$loop->last"
+                        :action="Gate::allows('contribute', $account) ? 'tickStep(\''.$step->public_id.'\', '.($step->is_done ? 'false' : 'true').')' : null"
+                        :pressed="$step->is_done"
+                        :name="__('Step :number is done: :step', ['number' => $loop->iteration, 'step' => $step->text])"
+                    >
+                        <x-slot:title>{{ $step->text }}</x-slot:title>
                         @if ($step->command && ! $step->is_done)
-                            <x-copyable :text="$step->command" class="ms-7" />
+                            <x-command-box :text="$step->command" class="mt-3" />
                         @endif
-                    </li>
+                    </x-path.step>
                 @endforeach
-            </ol>
+            </x-path>
         @endif
     </section>
 
-    <section class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Featured documents') }}</flux:heading>
-        @if ($featured->isEmpty())
-            <flux:text>{{ __('None. A document can be featured on its own page.') }}</flux:text>
-        @else
-            <ul class="flex flex-wrap gap-x-6 gap-y-2">
-                @foreach ($featured as $document)
-                    <li wire:key="featured-{{ $document->public_id }}">
-                        <flux:link :href="route('documents.show', $document)" wire:navigate>{{ $document->title }}</flux:link>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
-
-    <section class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Next up') }}</flux:heading>
-        @if ($nextUp->isEmpty())
-            <flux:text>{{ __('Nothing left to start in the epics in progress.') }}</flux:text>
-        @else
-            <ol class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                @foreach ($nextUp as $row)
-                    @php($obstacle = $row->obstacle())
-                    <li wire:key="next-{{ $row->issue->identifier() }}" class="py-2">
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <x-issue-link :issue="$row->issue" />
-                            <flux:spacer />
-                            <flux:text size="sm">{{ $row->epic->name }}</flux:text>
-                        </div>
-                        @if ($obstacle)
-                            <flux:text size="sm" color="amber">{{ $obstacle }}</flux:text>
-                        @endif
-                    </li>
-                @endforeach
-            </ol>
-        @endif
-    </section>
-
-    <section class="space-y-5">
-        <flux:heading size="lg" level="2">{{ __('Waiting on you') }}</flux:heading>
+    <section aria-labelledby="waiting" class="mt-13">
+        <h2 id="waiting" class="text-section">
+            {{ __('Waiting on you') }}
+            @if ($waiting->count() > 0)
+                <span class="font-medium text-muted tabular-nums">{{ $waiting->count() }}</span>
+            @endif
+        </h2>
         <flux:error name="follow_up" />
 
         @if ($waiting->count() === 0)
-            <flux:text>{{ __('Nothing is waiting.') }}</flux:text>
-        @endif
-
-        @if ($waiting->inReview->isNotEmpty())
-            <div class="space-y-2">
-                <flux:heading level="3">{{ __('To review') }}</flux:heading>
-                <ul class="space-y-3">
-                    @foreach ($waiting->inReview as $issue)
-                        <li wire:key="review-{{ $issue->identifier() }}" class="space-y-1">
-                            <x-issue-link :$issue />
-                            @if ($issue->latestRunEntry?->question)
-                                <p class="text-sm break-words whitespace-pre-line">{{ $issue->latestRunEntry->question }}</p>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        @if ($waiting->followUps->isNotEmpty())
-            <div class="space-y-2">
-                <flux:heading level="3">{{ __('Follow-ups') }}</flux:heading>
-                <ul class="space-y-4">
-                    @foreach ($waiting->followUps as $followUp)
-                        <li wire:key="follow-up-{{ $followUp->public_id }}" class="space-y-2">
-                            <p class="text-sm break-words whitespace-pre-line">{{ $followUp->text }}</p>
-                            <x-follow-up-origin :$followUp />
-                            @can('contribute', $account)
-                                <div class="flex gap-2">
-                                    <flux:button size="xs" wire:click="closeFollowUp('{{ $followUp->public_id }}')">{{ __('Handled') }}</flux:button>
-                                    <flux:button size="xs" wire:click="turnIntoIssue('{{ $followUp->public_id }}')">{{ __('Turn into an issue') }}</flux:button>
-                                </div>
-                            @endcan
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        @foreach ([__('Manual') => $waiting->manual, __('Found') => $waiting->found] as $heading => $issues)
-            @if ($issues->isNotEmpty())
-                <div wire:key="waiting-{{ $loop->index }}" class="space-y-2">
-                    <flux:heading level="3">{{ $heading }}</flux:heading>
-                    <ul class="space-y-1">
-                        @foreach ($issues as $issue)
-                            <li wire:key="waiting-{{ $issue->identifier() }}"><x-issue-link :$issue /></li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-        @endforeach
-    </section>
-
-    <section class="space-y-4">
-        <flux:heading size="lg" level="2">{{ __('Epics') }}</flux:heading>
-
-        @if ($epics->isEmpty())
-            <flux:text>{{ __('No epics yet.') }}</flux:text>
+            <p class="mt-4 text-muted">{{ __('Nothing is waiting on you.') }}</p>
         @else
-            <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                @foreach ($epics as $epic)
-                    <li wire:key="epic-{{ $epic->public_id }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                        <div class="min-w-0 flex-1">
-                            <flux:link :href="route('epics.show', $epic)" wire:navigate>{{ $epic->name }}</flux:link>
-                            <flux:text size="sm">{{ $epic->summary }}</flux:text>
-                        </div>
-                        <x-epic-facts :$epic />
-                    </li>
+            <ul class="mt-4">
+                @foreach ($waiting->groups() as $group => [$label, $items])
+                    @foreach (in_array($group, $wholeGroups, true) ? $items : $items->take(5) as $item)
+                        @if ($item instanceof App\Models\FollowUp)
+                            <x-row wire:key="waiting-{{ $item->public_id }}" :label="$loop->first ? $label : ''" :ruled="$loop->first">
+                                <span class="whitespace-pre-line">{{ $item->text }}</span>
+                                <x-slot:supporting>
+                                    <x-follow-up-origin :followUp="$item" />
+                                    @can('contribute', $account)
+                                        <div class="mt-1 -ms-3.5 flex flex-wrap">
+                                            <flux:button variant="ghost" size="sm" wire:click="closeFollowUp('{{ $item->public_id }}')">{{ __('Handled') }}</flux:button>
+                                            <flux:button variant="ghost" size="sm" wire:click="turnIntoIssue('{{ $item->public_id }}')">{{ __('Turn into an issue') }}</flux:button>
+                                        </div>
+                                    @endcan
+                                </x-slot:supporting>
+                            </x-row>
+                        @else
+                            <x-row wire:key="waiting-{{ $item->identifier() }}" :label="$loop->first ? $label : ''" :lead="$loop->first && $group === 'answer'" :ruled="$loop->first" :issue="$item">
+                                <span class="font-medium whitespace-pre-line">{{ ($group === 'answer' ? $item->latestRunEntry?->question : null) ?? $item->title }}</span>
+                            </x-row>
+                        @endif
+                    @endforeach
+
+                    @if ($items->count() > 5 && ! in_array($group, $wholeGroups, true))
+                        <li data-joined wire:key="all-{{ $group }}" class="pb-2 sm:ps-28">
+                            <button type="button" wire:click="showAll('{{ $group }}')" class="link min-h-11 text-sm" aria-label="{{ __('Show all :count in :group', ['count' => $items->count(), 'group' => $label]) }}">{{ __('Show all :count', ['count' => $items->count()]) }}</button>
+                        </li>
+                    @endif
                 @endforeach
             </ul>
         @endif
-
-        @can('contribute', $account)
-            <form wire:submit="createEpic" class="max-w-2xl space-y-3">
-                <flux:heading level="3">{{ __('Add an epic') }}</flux:heading>
-                <flux:input wire:model="epicForm.name" :label="__('Name')" maxlength="100" required />
-                <flux:input wire:model="epicForm.summary" :label="__('Summary, in one line')" maxlength="255" required />
-                <flux:button type="submit" size="sm">{{ __('Add epic') }}</flux:button>
-            </form>
-        @endcan
     </section>
 
-    <section class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Latest run') }}</flux:heading>
-        @if ($latestRun === null)
-            <flux:text>{{ __('No runs yet.') }}</flux:text>
-        @else
-            <div class="flex flex-wrap items-center gap-3">
-                <flux:link :href="route('runs.show', $latestRun)" wire:navigate>{{ __('Run on :subject', ['subject' => $latestRun->epic->name ?? $latestRun->issue?->identifier()]) }}</flux:link>
-                <flux:badge size="sm">{{ $latestRun->result->label() }}</flux:badge>
-                @foreach ($latestRun->entries->countBy(fn ($entry) => $entry->outcome?->label() ?? __('No outcome yet')) as $outcome => $count)
-                    <flux:text wire:key="outcome-{{ $loop->index }}" size="sm">{{ $outcome }}: {{ $count }}</flux:text>
-                @endforeach
+    <section aria-labelledby="next-up" class="mt-12">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="next-up" class="text-section">{{ __('Next up') }}</h2>
+            @if ($inProgress->count() === 1)
+                <a href="{{ route('epics.show', $inProgress->first()) }}#run-order" wire:navigate class="link text-sm">{{ __(':epic run order', ['epic' => $inProgress->first()->name]) }}</a>
+            @endif
+        </div>
+
+        @forelse ($inProgress as $epic)
+            <div wire:key="next-{{ $epic->public_id }}" @class(['mt-4' => $loop->first, 'mt-8' => ! $loop->first])>
+                @if ($inProgress->count() > 1)
+                    <h3 class="mb-3 font-bold"><a href="{{ route('epics.show', $epic) }}#run-order" wire:navigate class="link font-bold">{{ $epic->name }}</a></h3>
+                @endif
+                @php($rows = $epic->upNext())
+                @if ($rows->isEmpty())
+                    <p class="text-muted">{{ __('Nothing is left to start.') }}</p>
+                @else
+                    <ol>
+                        @foreach ($rows as $row)
+                            <x-row wire:key="next-{{ $row->issue->identifier() }}" :label="$loop->first ? __('Next') : Number::ordinal($loop->iteration)" :lead="$loop->first" :issue="$row->issue">
+                                {{ $row->issue->title }}
+                                <x-slot:supporting>{{ $row->waitsOn() }}</x-slot:supporting>
+                            </x-row>
+                        @endforeach
+                    </ol>
+                @endif
             </div>
-            <x-author :of="$latestRun" :at="$latestRun->started_at" />
-        @endif
+        @empty
+            <p class="mt-4 text-muted">{{ __('No epic is in progress.') }}</p>
+        @endforelse
     </section>
 
-    <section class="space-y-4">
-        <flux:heading size="lg" level="2">{{ __('About') }}</flux:heading>
-        @if ($project->description)
-            <x-markdown :text="$project->description" />
-        @endif
-        @if ($project->domains->isNotEmpty())
-            <div class="flex flex-wrap items-center gap-2">
-                <flux:text size="sm">{{ __('Domains') }}</flux:text>
-                @foreach ($project->domains as $item)
-                    <flux:badge wire:key="domain-{{ $item->public_id }}" size="sm">{{ $item->name }}</flux:badge>
-                @endforeach
+    <x-slot:details>
+        <x-details.section :title="__('Epics')" icon="epics" class="mt-1.5!">
+            @if ($epics->isEmpty())
+                <p class="text-muted">{{ __('No epic is in progress or planned.') }}</p>
+            @endif
+            @foreach ($epics as $epic)
+                <a wire:key="epic-{{ $epic->public_id }}" href="{{ route('epics.show', $epic) }}" wire:navigate class="group block rounded-lg py-2.5 text-ink">
+                    <div class="flex justify-between gap-2">
+                        <span class="min-w-0 font-semibold group-hover:underline">{{ $epic->name }}</span>
+                        <x-health :$epic class="shrink-0" />
+                    </div>
+                    <x-progress-bar :finished="$epic->finishedCount()" :total="$epic->runOrder->count()" class="mt-2" />
+                </a>
+            @endforeach
+            <a href="{{ route('projects.epics', $project->prefix) }}" wire:navigate class="link flex min-h-11 w-fit items-center">{{ $epicCount > 1 ? __('All :count epics', ['count' => $epicCount]) : __('All epics') }}</a>
+        </x-details.section>
+
+        <x-details.section :title="__('Latest run')" icon="runs">
+            @if ($latestRun === null)
+                <p class="text-muted">{{ __('No runs yet.') }}</p>
+            @else
+                <p><a href="{{ route('runs.show', $latestRun) }}" wire:navigate class="link">{{ $latestRun->epic->name ?? $latestRun->issue?->identifier() }}</a>, <time datetime="{{ $latestRun->started_at->toIso8601String() }}" title="{{ $latestRun->started_at->toDayDateTimeString() }} UTC">{{ $latestRun->started_at->format('M j') }}</time></p>
+                <p class="mt-0.5">{{ $latestRun->result->label() }}@if ($outcomes->isNotEmpty()): {{ $outcomes->map(fn (int $count, string $outcome) => $count.' '.Str::lower($outcome))->join(', ') }}@endif</p>
+                <x-byline :of="$latestRun" class="mt-0.5 text-xs!" />
+            @endif
+        </x-details.section>
+
+        <x-details.section :title="__('Featured documents')" icon="documents">
+            @forelse ($featured as $document)
+                <a wire:key="featured-{{ $document->public_id }}" href="{{ route('documents.show', $document) }}" wire:navigate class="link flex min-h-11 w-fit items-center">{{ $document->title }}</a>
+            @empty
+                <p class="text-muted">{{ __('None. A document can be featured on its own page.') }}</p>
+            @endforelse
+        </x-details.section>
+
+        <x-details.section :title="__('About')" icon="about" class="space-y-4">
+            @if ($project->description && $inProgress->isNotEmpty())
+                <x-markdown :text="$project->description" />
+            @endif
+            @if ($project->domains->isNotEmpty())
+                <div>
+                    <h3 class="font-semibold">{{ __('Domains') }}</h3>
+                    <p class="text-muted">{{ $project->domains->pluck('name')->join(', ') }}</p>
+                </div>
+            @endif
+            <div>
+                <h3 class="mb-1 font-semibold">{{ __('Workflow facts') }}</h3>
+                <x-workflow-facts :facts="$project->workflowFacts()" :own="$project->workflow_facts ?? []" stacked />
             </div>
-        @endif
-        <flux:heading level="3">{{ __('Workflow facts') }}</flux:heading>
-        <x-workflow-facts :facts="$project->workflowFacts()" :own="$project->workflow_facts ?? []" />
-    </section>
-
-    <x-document-list :$documents :$account :heading="__('All documents')" />
-</div>
+            @can('contribute', $account)
+                <a href="{{ route('projects.edit', $project->prefix) }}" wire:navigate class="link flex min-h-11 w-fit items-center">{{ __('Edit project') }}</a>
+            @endcan
+        </x-details.section>
+    </x-slot:details>
+</x-page>

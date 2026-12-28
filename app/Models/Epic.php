@@ -6,6 +6,7 @@ use App\Enums\EpicHealth;
 use App\Enums\EpicStatus;
 use App\Enums\RunOutcome;
 use App\Enums\RunResult;
+use App\Enums\StatusKind;
 use App\Models\Concerns\HasByline;
 use App\Models\Concerns\RecordsChanges;
 use Database\Factories\EpicFactory;
@@ -53,11 +54,16 @@ class Epic extends Model
     use HasByline, HasFactory, HasPublicId, RecordsChanges;
 
     /**
+     * What to load before asking for the health of several epics.
+     */
+    public const array HEALTH = ['latestRun:id,epic_id,result,left_rows_waiting', 'latestRun.entries:id,run_id,outcome'];
+
+    /**
      * What to load before asking for the health and progress of several epics.
      */
     public const array PROGRESS = [
         'runOrder.issue:id,status_id', 'runOrder.issue.status', 'runOrder.issue.latestRunEntry:id,issue_id,checks_passed',
-        'latestRun:id,epic_id,result,left_rows_waiting', 'latestRun.entries:id,run_id,outcome',
+        ...self::HEALTH,
     ];
 
     public function publicIdPrefix(): string
@@ -105,6 +111,20 @@ class Epic extends Model
     public function standing(): Collection
     {
         return $this->runOrder->loadMissing(EpicIssue::STANDING);
+    }
+
+    /**
+     * The first rows of the run order that are still to come: those not
+     * started, and those that wait on an answer.
+     *
+     * @return Collection<int, EpicIssue>
+     */
+    public function upNext(int $count = 4): Collection
+    {
+        return $this->standing()
+            ->filter(fn (EpicIssue $row): bool => ! $row->issue->isFinished()
+                && in_array($row->issue->status->kind, [StatusKind::Backlog, StatusKind::Todo, StatusKind::InReview], true))
+            ->take($count)->values();
     }
 
     /**

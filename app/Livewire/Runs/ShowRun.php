@@ -31,7 +31,8 @@ class ShowRun extends Component
         ]);
 
         return view('livewire.runs.show-run', ['run' => $run])
-            ->title(__('Run on :subject', ['subject' => $run->epic->name ?? $run->issue?->identifier()]));
+            ->title(__('Run on :subject', ['subject' => $run->epic->name ?? $run->issue?->identifier()]))
+            ->layoutData(['project' => $run->project, 'section' => 'runs']);
     }
 
     private function run(): Run

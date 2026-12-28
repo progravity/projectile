@@ -21,14 +21,10 @@ enum EpicHealth: string
     }
 
     /**
-     * The Flux badge color it is shown in.
+     * Whether something in it needs a person.
      */
-    public function color(): string
+    public function needsAttention(): bool
     {
-        return match ($this) {
-            self::OnTrack => 'green',
-            self::AtRisk => 'amber',
-            self::OffTrack => 'red',
-        };
+        return $this !== self::OnTrack;
     }
 }

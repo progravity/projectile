@@ -53,6 +53,7 @@ class ListFollowUps extends Component
                 ->when($this->state === 'open', fn (Builder $query) => $query->whereNull('closed_at'))
                 ->when($this->state === 'closed', fn (Builder $query) => $query->whereNotNull('closed_at'))
                 ->orderByDesc('id')->paginate(50),
-        ])->title(__('Follow-ups in :project', ['project' => $project->name]));
+        ])->title(__('Follow-ups in :project', ['project' => $project->name]))
+            ->layoutData(['project' => $project, 'section' => 'follow-ups']);
     }
 }

@@ -1,17 +1,15 @@
-<section class="w-full">
+<x-page>
     @include('partials.settings-heading')
-
-    <flux:heading level="2" class="sr-only">{{ __('Statuses and labels') }}</flux:heading>
 
     <x-settings.layout :heading="__('Statuses and labels')" :subheading="__('These apply to every project in :account', ['account' => $account->name])">
         <div class="space-y-10">
             <section class="space-y-3">
-                <flux:heading level="3">{{ __('Statuses') }}</flux:heading>
+                <h3 class="font-bold">{{ __('Statuses') }}</h3>
 
                 @foreach ($statuses as $status)
                     @can('manage', $account)
                         <form wire:key="status-{{ $status->kind->value }}" wire:submit="renameStatus('{{ $status->kind->value }}')">
-                            <div class="flex gap-2">
+                            <div class="flex flex-wrap gap-2 [&>[data-flux-input]]:min-w-40 [&>[data-flux-input]]:flex-1">
                                 <flux:input wire:model="statusNames.{{ $status->kind->value }}" :aria-label="__('Name for :status', ['status' => $status->kind->defaultName()])" />
                                 <flux:button type="submit">{{ __('Rename') }}</flux:button>
                             </div>
@@ -24,7 +22,7 @@
             </section>
 
             <section class="space-y-3">
-                <flux:heading level="3">{{ __('Labels') }}</flux:heading>
+                <h3 class="font-bold">{{ __('Labels') }}</h3>
 
                 @foreach ($labelGroups as $group => $labels)
                     <div wire:key="group-{{ $loop->index }}" class="flex flex-wrap items-center gap-2">
@@ -47,4 +45,4 @@
             </section>
         </div>
     </x-settings.layout>
-</section>
+</x-page>

@@ -1,6 +1,5 @@
 <?php
 
-use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Integrations;
 use App\Livewire\Settings\IssueTemplate;
 use App\Livewire\Settings\Profile;
@@ -11,13 +10,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
+    // The choice moved to the Appearance menu in the sidebar.
+    Route::redirect('settings/appearance', 'settings/profile');
 
     Route::livewire('settings/profile', Profile::class)->name('profile.edit');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::livewire('settings/appearance', Appearance::class)->name('appearance.edit');
-
     Route::livewire('settings/statuses-and-labels', StatusesAndLabels::class)
         ->middleware('auth.current-account')
         ->name('statuses-and-labels.edit');

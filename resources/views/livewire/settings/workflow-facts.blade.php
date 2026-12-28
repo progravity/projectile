@@ -1,7 +1,5 @@
-<section class="w-full">
+<x-page>
     @include('partials.settings-heading')
-
-    <flux:heading level="2" class="sr-only">{{ __('Workflow facts') }}</flux:heading>
 
     <x-settings.layout :heading="__('Workflow facts')" :subheading="__('How work is done in a repo. A project can override any of them.')">
         @can('manage', $account)
@@ -13,4 +11,4 @@
             <x-workflow-facts :facts="$account->workflow_facts ?? []" />
         @endcan
     </x-settings.layout>
-</section>
+</x-page>

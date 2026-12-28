@@ -51,7 +51,7 @@ class ListProjects extends Component
             'projects' => $account->projects()->select(['id', 'name', 'prefix'])
                 ->with('nextStep')->orderBy('name')->orderBy('id')->get(),
             'documents' => $account->documents()->whereNull('project_id')
-                ->select(['id', 'public_id', 'title'])->orderBy('title')->orderBy('id')->get(),
+                ->select(['id', 'public_id', 'title', 'is_featured'])->orderBy('title')->orderBy('id')->get(),
         ]);
     }
 }

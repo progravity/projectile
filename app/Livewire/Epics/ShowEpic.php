@@ -209,7 +209,7 @@ class ShowEpic extends Component
             'runs' => $epic->runs()->select(['id', 'public_id', 'epic_id', 'model', 'result', 'started_at'])
                 ->withCount('entries')->get(),
             'statuses' => EpicStatus::cases(),
-        ])->title($epic->name);
+        ])->title($epic->name)->layoutData(['project' => $epic->project, 'section' => 'epics', 'epic' => $epic]);
     }
 
     /**

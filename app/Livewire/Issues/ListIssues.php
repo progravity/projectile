@@ -68,7 +68,8 @@ class ListIssues extends Component
             'statuses' => $account->statuses,
             'labels' => $account->labels,
             'issues' => $this->issues($project),
-        ])->title(__('Issues in :project', ['project' => $project->name]));
+        ])->title(__('Issues in :project', ['project' => $project->name]))
+            ->layoutData(['project' => $project, 'section' => 'issues']);
     }
 
     /**

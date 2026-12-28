@@ -24,7 +24,7 @@
     ] as $heading => $text)
         @if ($text)
             <div class="space-y-1">
-                <flux:heading level="4">{{ $heading }}</flux:heading>
+                <h4 class="font-semibold">{{ $heading }}</h4>
                 <x-markdown :$text />
             </div>
         @endif

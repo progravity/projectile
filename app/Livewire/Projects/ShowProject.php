@@ -2,19 +2,22 @@
 
 namespace App\Livewire\Projects;
 
-use App\Actions\Documents\CreateDocument;
-use App\Actions\Epics\CreateEpic;
 use App\Actions\FollowUps\CloseFollowUp;
 use App\Actions\FollowUps\TurnFollowUpIntoIssue;
 use App\Actions\PickUp\TickPickUpStep;
 use App\Actions\PickUp\WritePickUp;
+use App\Enums\EpicStatus;
 use App\Livewire\Concerns\ActsInProject;
 use App\Models\Epic;
+use App\Models\EpicIssue;
 use App\Models\FollowUp;
 use App\Models\PickUpStep;
+use App\Models\Project;
+use App\Models\RunEntry;
 use App\Support\WaitingOnYou;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
 
 /**
@@ -29,11 +32,8 @@ class ShowProject extends Component
     /** @var array<array-key, mixed> The steps being edited, in order. */
     public array $steps = [];
 
-    /** @var array<string, mixed> */
-    public array $epicForm = ['name' => '', 'summary' => ''];
-
-    /** @var array<string, mixed> */
-    public array $documentForm = ['title' => ''];
+    /** @var array<array-key, mixed> The groups of Waiting on you that show every row. */
+    public array $wholeGroups = [];
 
     public function editPickUp(): void
     {
@@ -99,45 +99,55 @@ class ShowProject extends Component
         Flux::toast(variant: 'success', text: __('Created :issue from the follow-up.', ['issue' => $issue->identifier()]));
     }
 
-    public function createEpic(CreateEpic $createEpic): void
+    /**
+     * Show every row of a group in Waiting on you.
+     */
+    public function showAll(string $group): void
     {
-        $epic = $this->change(
-            fn () => $createEpic->handle($this->project(), $this->user(), $this->epicForm),
-            'epicForm',
-        );
-
-        $this->redirectRoute('epics.show', $epic, navigate: true);
-    }
-
-    public function createDocument(CreateDocument $createDocument): void
-    {
-        $document = $this->change(
-            fn () => $createDocument->handle($this->project(), $this->user(), $this->documentForm),
-            'documentForm',
-        );
-
-        $this->redirectRoute('documents.show', $document, navigate: true);
+        $this->wholeGroups[] = $group;
     }
 
     public function render(): View
     {
         $project = $this->project()->load(['account', 'domains', 'pickUpList.author', 'pickUpSteps']);
-        $documents = $project->documents()->select(['id', 'public_id', 'title', 'is_featured'])
-            ->orderBy('title')->orderBy('id')->get();
+        $latestRun = $project->runs()->with(['author', 'epic', 'issue.project', 'entries'])->latest('id')->first();
+        [$inProgress, $planned] = $this->currentEpics($project);
 
         return view('livewire.projects.show-project', [
             'account' => $this->account(),
             'project' => $project,
-            'nextUp' => $project->nextUp(),
+            'currentStep' => $project->pickUpSteps->firstWhere('is_done', false),
             'waiting' => WaitingOnYou::in($project),
-            'epics' => $project->epics()
-                ->select(['id', 'public_id', 'project_id', 'name', 'summary', 'status'])
-                ->with(Epic::PROGRESS)
-                ->orderByDesc('id')->get(),
-            'latestRun' => $project->runs()->with(['author', 'epic', 'issue.project', 'entries'])->latest('id')->first(),
-            'documents' => $documents,
-            'featured' => $documents->where('is_featured', true),
-        ])->title($project->name);
+            'inProgress' => $inProgress,
+            'epics' => $inProgress->concat($planned),
+            'epicCount' => $project->epics()->count(),
+            'latestRun' => $latestRun,
+            'outcomes' => $latestRun?->entries->countBy(fn (RunEntry $entry): string => $entry->outcome?->label() ?? __('No outcome yet')) ?? collect(),
+            'featured' => $project->documents()->select(['id', 'public_id', 'title'])
+                ->where('is_featured', true)->orderBy('title')->orderBy('id')->get(),
+        ])->title($project->name)->layoutData(['project' => $project, 'section' => 'home']);
+    }
+
+    /**
+     * The epics in progress and the planned ones, oldest first.
+     *
+     * @return array{Collection<int, Epic>, Collection<int, Epic>}
+     */
+    private function currentEpics(Project $project): array
+    {
+        $epics = $project->epics()->select(['id', 'public_id', 'project_id', 'name', 'status'])
+            ->whereIn('status', [EpicStatus::InProgress, EpicStatus::Planned])
+            ->orderBy('id')->get();
+        [$inProgress, $planned] = $epics->partition(fn (Epic $epic): bool => $epic->status === EpicStatus::InProgress);
+
+        // The run order of an epic in progress is listed too, so it needs more.
+        $inProgress->load([
+            ...array_map(fn (string $relation): string => "runOrder.{$relation}", EpicIssue::STANDING),
+            ...Epic::HEALTH,
+        ]);
+        $planned->load(Epic::PROGRESS);
+
+        return [$inProgress, $planned];
     }
 
     private function followUp(string $followUpId): FollowUp

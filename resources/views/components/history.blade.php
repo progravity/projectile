@@ -10,7 +10,7 @@
     <ul class="mt-3 space-y-3">
         @forelse ($changes->take($limit) as $change)
             <li wire:key="change-{{ $loop->remaining }}-{{ $changes->count() }}">
-                <x-author :of="$change" :at="$change->created_at" />
+                <x-byline :of="$change" :at="$change->created_at" />
                 <flux:text class="break-words">{{ Str::ucfirst($change->what) }}</flux:text>
             </li>
         @empty

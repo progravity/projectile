@@ -59,7 +59,7 @@ class ShowDocument extends Component
         return view('livewire.documents.show-document', [
             'account' => $this->account(),
             'document' => $document,
-        ])->title($document->title);
+        ])->title($document->title)->layoutData(['project' => $document->project, 'section' => 'documents']);
     }
 
     private function document(): Document

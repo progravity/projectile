@@ -1,50 +1,237 @@
 @import 'tailwindcss';
 @import '../../vendor/livewire/flux/dist/flux.css';
+@import './themes.css';
 
 @source '../views';
+@source '../../app';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+/* A minimized sidebar. The left one is never minimized below 768px, where it
+   is a drawer, nor the right one below 1024px, where it is in the page flow. */
+@custom-variant left-min {
+    @media (width >= 48rem) {
+        &:where([data-left='minimized'], [data-left='minimized'] *) {
+            @slot;
+        }
+    }
+}
 
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f5f5f5;
-    --color-zinc-200: #e5e5e5;
-    --color-zinc-300: #d4d4d4;
-    --color-zinc-400: #a3a3a3;
-    --color-zinc-500: #737373;
-    --color-zinc-600: #525252;
-    --color-zinc-700: #404040;
-    --color-zinc-800: #262626;
-    --color-zinc-900: #171717;
-    --color-zinc-950: #0a0a0a;
+@custom-variant right-min {
+    @media (width >= 64rem) {
+        &:where([data-right='minimized'], [data-right='minimized'] *) {
+            @slot;
+        }
+    }
+}
 
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
-    --color-accent-foreground: var(--color-white);
+/* The letters outside Latin-1. The rest of both fonts is in vite.config.js. */
+@font-face {
+    font-family: 'Figtree Extended';
+    font-weight: 300 900;
+    font-display: swap;
+    src: url('../fonts/figtree-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'DM Mono Extended';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/dm-mono-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@theme static {
+    --font-sans: 'Figtree', 'Figtree Extended', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'DM Mono', 'DM Mono Extended', ui-monospace, monospace;
+
+    /* The type scale of the design. Nothing is smaller than 15px. */
+    --text-xs: 0.9375rem;
+    --text-xs--line-height: 1.5;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.5;
+    --text-aside: 1.0625rem;
+    --text-aside--line-height: 1.3;
+    --text-aside--font-weight: 700;
+    --text-base: 1.125rem;
+    --text-base--line-height: 1.5;
+    --text-section: 1.5rem;
+    --text-section--line-height: 1.25;
+    --text-section--letter-spacing: -0.01em;
+    --text-section--font-weight: 700;
+    --text-title: 2.375rem;
+    --text-title--line-height: 1.15;
+    --text-title--letter-spacing: -0.015em;
+    --text-title--font-weight: 700;
+
+    --radius-lg: 0.625rem;
+    --radius-card: 1.125rem;
+    --radius-menu: 0.875rem;
+    --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.22);
+
+    --color-ground: var(--ground);
+    --color-card: var(--card);
+    --color-ink: var(--ink);
+    --color-ink2: var(--ink2);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-field: var(--field);
+    --color-code: var(--code);
+    --color-track: var(--track);
+    --color-btnfg: var(--btnfg);
+    --color-warn: var(--warn);
+
+    --color-accent: var(--accent);
+    --color-accent-content: var(--accent);
+    --color-accent-foreground: var(--btnfg);
+
+    /* Flux names its own colors. These point them at the tokens; the few that
+       mean something else in dark mode are set again below. */
+    --color-white: var(--card);
+    --color-zinc-50: var(--code);
+    --color-zinc-100: var(--code);
+    --color-zinc-200: var(--line);
+    --color-zinc-300: var(--line);
+    --color-zinc-400: var(--muted);
+    --color-zinc-500: var(--muted);
+    --color-zinc-600: var(--ink2);
+    --color-zinc-700: var(--ink2);
+    --color-zinc-800: var(--ink);
+    --color-zinc-900: var(--ink);
+    --color-zinc-950: var(--ink);
+
+    --color-red-50: var(--code);
+    --color-red-100: var(--code);
+    --color-red-200: var(--warn);
+    --color-red-300: var(--warn);
+    --color-red-400: var(--warn);
+    --color-red-500: var(--warn);
+    --color-red-600: var(--warn);
+    --color-red-700: var(--warn);
+    --color-red-800: var(--warn);
+    --color-red-900: var(--warn);
+    --color-red-950: var(--code);
+    --color-lime-400: var(--accent);
+    --color-lime-600: var(--accent);
 }
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-white);
-        --color-accent-content: var(--color-white);
-        --color-accent-foreground: var(--color-neutral-800);
+        --color-accent: var(--accent);
+        --color-accent-content: var(--accent);
+        --color-accent-foreground: var(--btnfg);
+        --color-white: var(--ink);
+        --color-zinc-50: var(--ink);
+        --color-zinc-100: var(--ink);
+        --color-zinc-200: var(--ink2);
+        --color-zinc-300: var(--ink2);
+        --color-zinc-600: var(--track);
+        --color-zinc-700: var(--card);
+        --color-zinc-800: var(--card);
+        --color-zinc-900: var(--ground);
+        --color-zinc-950: var(--ground);
     }
 }
 
 @layer base {
-
     *,
     ::after,
     ::before,
     ::backdrop,
     ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+        border-color: var(--line);
     }
+
+    html {
+        color-scheme: light;
+        background: var(--ground);
+        color: var(--ink);
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+
+    button,
+    summary {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    ::placeholder {
+        color: var(--muted);
+        opacity: 1;
+    }
+}
+
+@utility link {
+    color: var(--accent);
+    font-weight: 600;
+
+    &:hover {
+        color: var(--ink);
+        text-decoration: underline;
+    }
+}
+
+/* Flux's controls at the sizes of the design. */
+[data-flux-button]:not([data-flux-input] *) {
+    min-height: 2.75rem;
+    border-radius: 0.625rem;
+    box-shadow: none;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+[data-flux-button].bg-\[var\(--color-accent\)\] {
+    border-color: transparent;
+}
+
+[data-flux-button]:not([data-flux-input] *):is(.h-6, .h-8) {
+    padding-inline: 0.875rem;
+}
+
+/* Flux writes on its danger button in white, which is a pale color in dark mode. */
+[data-flux-button].bg-red-500 {
+    color: var(--card);
+}
+
+input[data-flux-control],
+select[data-flux-control],
+textarea[data-flux-control],
+[data-flux-input] input {
+    border-color: var(--field);
+    border-radius: 0.625rem;
+    background-color: var(--card);
+    color: var(--ink);
+    font-size: 1rem;
+    box-shadow: none;
+}
+
+input[data-flux-control],
+select[data-flux-control],
+[data-flux-input] input {
+    min-height: 2.75rem;
+}
+
+:is(input, select, textarea)[data-flux-control]::placeholder {
+    color: var(--muted);
+}
+
+:is(input, select, textarea)[data-flux-control][data-invalid] {
+    border-color: var(--warn);
+}
+
+:is(input, select, textarea)[data-flux-control]:focus {
+    outline: 3px solid var(--accent);
+    outline-offset: 1px;
 }
 
 [data-flux-field]:not(ui-radio, ui-checkbox) {
@@ -52,35 +239,74 @@
 }
 
 [data-flux-label] {
-    @apply  !mb-0 !leading-tight;
+    @apply !mb-0 !leading-tight;
 }
 
-input:focus[data-flux-control],
-textarea:focus[data-flux-control],
-select:focus[data-flux-control] {
-    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+[data-flux-menu] {
+    border-color: var(--field);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-menu);
 }
 
-/* \[:where(&)\]:size-4 {
-    @apply size-4;
-} */
+/* Livewire's bar at the top while a page loads. */
+:root {
+    --livewire-progress-bar-color: var(--accent);
+}
+
+/* One tooltip serves the page. It and the menus are popovers, so a sidebar
+   that scrolls never cuts them off. */
+.tip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--ink);
+    color: var(--card);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
 
 /* Rendered Markdown. Tailwind's reset removes the browser's own styles, so
    the elements Markdown produces get plain ones back here. */
 .markdown {
-    @apply space-y-3 text-sm leading-relaxed break-words;
+    @apply space-y-3 leading-relaxed break-words;
 
-    h1, h2, h3, h4, h5, h6 { @apply mt-5 font-semibold; }
+    h1, h2, h3, h4, h5, h6 { @apply mt-6 font-bold; }
     h1 { @apply text-xl; }
-    h2 { @apply text-lg; }
-    h3 { @apply text-base; }
+    h2 { @apply text-xl; }
+    h3 { @apply text-lg; }
     ul { @apply list-disc ps-6; }
     ol { @apply list-decimal ps-6; }
-    a { @apply underline; }
-    code { @apply rounded bg-zinc-100 px-1 font-mono dark:bg-zinc-700; }
-    pre { @apply overflow-x-auto rounded bg-zinc-100 p-3 dark:bg-zinc-700; }
-    pre code { @apply bg-transparent p-0; }
-    blockquote { @apply border-s-2 border-zinc-300 ps-3 dark:border-zinc-600; }
-    table { @apply block overflow-x-auto; }
-    th, td { @apply border border-zinc-200 px-2 py-1 text-start dark:border-zinc-600; }
+    a { @apply link; }
+    code { @apply rounded bg-code px-1 font-mono text-[0.9em]; }
+    pre { @apply overflow-x-auto rounded-lg border border-line bg-code px-4 py-3 text-sm; }
+    pre code { @apply bg-transparent p-0 text-sm; }
+    blockquote { @apply border-s-2 border-field ps-4; }
+    table { @apply block overflow-x-auto text-sm; }
+    th, td { @apply border border-line px-3 py-1.5 text-start; }
+}
+
+/* Names and values in the right sidebar. */
+.facts {
+    dt { @apply font-semibold; }
+    dd { @apply mb-3 break-words text-muted; }
+}
+
+[data-flux-badge] {
+    background-color: var(--track);
+    color: var(--ink);
+}
+
+[data-flux-description] {
+    color: var(--muted);
+}
+
+[data-flux-checkbox-indicator],
+[data-flux-radio-indicator] {
+    border-color: var(--field);
 }

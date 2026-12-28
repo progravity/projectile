@@ -1,9 +1,7 @@
-<div class="max-w-3xl space-y-6">
-    @if ($document->project)
-        <flux:link :href="route('projects.show', $document->project->prefix)" wire:navigate>{{ $document->project->name }}</flux:link>
-    @else
-        <flux:link :href="route('home')" wire:navigate>{{ __('Account documents') }}</flux:link>
-    @endif
+<x-page>
+    <x-trail :links="$document->project
+        ? [$document->project->name => route('projects.show', $document->project->prefix), __('Documents') => route('projects.documents', $document->project->prefix)]
+        : [__('Account documents') => route('home')]" />
 
     @if ($editing)
         <form wire:submit="save" class="space-y-4">
@@ -15,12 +13,11 @@
             </div>
         </form>
     @else
-        <div class="flex items-start gap-3">
-            <div>
-                <flux:heading size="xl" level="1">{{ $document->title }}</flux:heading>
-                <x-author :of="$document" :at="$document->created_at" />
+        <div class="mb-8 flex flex-wrap items-start gap-3">
+            <div class="min-w-0 sm:flex-1">
+                <h1 class="text-title break-words">{{ $document->title }}</h1>
+                <x-byline :of="$document" :at="$document->created_at" :verb="__('Written by')" class="mt-1.5" />
             </div>
-            <flux:spacer />
             @can('contribute', $account)
                 @if ($document->is_featured)
                     <flux:button size="sm" wire:click="feature(false)">{{ __('Stop featuring') }}</flux:button>
@@ -38,5 +35,5 @@
         @endif
     @endif
 
-    <x-history :of="$document" />
-</div>
+    <x-history :of="$document" class="mt-12" />
+</x-page>

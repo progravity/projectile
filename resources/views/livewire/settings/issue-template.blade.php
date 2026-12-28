@@ -1,7 +1,5 @@
-<section class="w-full">
+<x-page>
     @include('partials.settings-heading')
-
-    <flux:heading level="2" class="sr-only">{{ __('Issue template') }}</flux:heading>
 
     <x-settings.layout :heading="__('Issue template')" :subheading="__('This applies to every project in :account', ['account' => $account->name])">
         @can('manage', $account)
@@ -18,4 +16,4 @@
             </div>
         @endcan
     </x-settings.layout>
-</section>
+</x-page>

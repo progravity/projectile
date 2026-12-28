@@ -1,12 +1,10 @@
 <?php
 
 use App\Actions\PickUp\WritePickUp;
-use App\Actions\Runs\EndRun;
 use App\Actions\Runs\RecordRunOutcome;
 use App\Actions\Runs\StartRunEntry;
 use App\Enums\EpicStatus;
 use App\Enums\RunOutcome;
-use App\Enums\RunResult;
 use App\Enums\StatusKind;
 use App\Livewire\Projects\ShowProject;
 use App\Models\Document;
@@ -25,7 +23,7 @@ use Livewire\Livewire;
 it('shows the project at its prefix', function () {
     $project = Project::factory()->create(['name' => 'CodeBearing', 'prefix' => 'CB', 'description' => 'It is **good**. <script>bad()</script>']);
     Domain::factory()->for($project)->create(['name' => 'Billing']);
-    Document::factory()->for($project->account)->for($project)->create(['title' => 'Decisions']);
+    Document::factory()->for($project->account)->for($project)->create(['title' => 'Decisions', 'is_featured' => true]);
 
     $this->actingAs($project->account->owner)->get('/projects/CB')
         ->assertSee(['CodeBearing', 'Billing', 'Decisions'])
@@ -52,88 +50,114 @@ it('sends guests to sign in', function () {
     $this->get('/projects/CB')->assertRedirect(route('login'));
 });
 
-it('creates a document in the project', function () {
-    $project = Project::factory()->create();
-
-    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->set('documentForm.title', 'Decisions')
-        ->call('createDocument')
-        ->assertRedirect(route('documents.show', Document::sole()));
-
-    expect($project->documents()->sole()->title)->toBe('Decisions');
-});
-
-it('lists the project\'s epics with their status, health and progress', function () {
-    $project = Project::factory()->create();
-    $epic = Epic::factory()->for($project)->withIssues(3)->create(['name' => 'Local demo', 'status' => EpicStatus::Completed]);
-    $project->issues()->first()->status()->associate($project->account->statuses()->where('kind', StatusKind::Done)->sole())->save();
-    app(EndRun::class)->handle(Run::factory()->for($epic)->create(), RunResult::Stopped);
-    Epic::factory()->for($project)->withIssues(2)->create(['name' => 'Second epic']);
-    Epic::factory()->for(Project::factory()->for($project->account))->create(['name' => 'Elsewhere']);
-
-    $this->actingAs($project->account->owner)->get(route('projects.show', $project->prefix))
-        ->assertSeeInOrder(['Second epic', 'Planned', 'No runs yet', '0 of 2 finished', 'Local demo', 'Completed', 'Off track', '1 of 3 finished'])
-        ->assertDontSee('Elsewhere');
-});
-
-it('creates an epic by the signed-in user and opens it', function () {
-    $project = Project::factory()->create();
-
-    $page = Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->set('epicForm', ['name' => 'Local demo', 'summary' => ''])
-        ->call('createEpic')
-        ->assertHasErrors('epicForm.summary')
-        ->set('epicForm.summary', 'One line')
-        ->call('createEpic');
-
-    $epic = Epic::sole();
-    $page->assertRedirect(route('epics.show', $epic));
-    expect($epic)->project_id->toBe($project->id)->author->is($project->account->owner)->toBeTrue();
-});
-
-it('refuses a new epic by a viewer', function () {
-    $project = Project::factory()->create();
-    $viewer = User::factory()->memberOf($project->account, SystemRole::VIEWER)->create();
-
-    Livewire::actingAs($viewer)->test(ShowProject::class, ['prefix' => $project->prefix])
-        ->assertDontSee('Add an epic')
-        ->set('epicForm', ['name' => 'Local demo', 'summary' => 'One line'])
-        ->call('createEpic')
-        ->assertForbidden();
-
-    expect(Epic::count())->toBe(0);
-});
-
 it('shows the parts of the home page in order', function () {
     $project = Project::factory()->create(['prefix' => 'CB']);
     $integration = Integration::factory()->for($project->account)->create(['name' => 'My Claude', 'model' => 'Fable 5.2']);
     app(WritePickUp::class)->handle($project, $integration, ['steps' => [['text' => 'Pull the changes', 'command' => 'git pull']]]);
     Document::factory()->for($project->account)->for($project)->create(['title' => 'The plan', 'is_featured' => true]);
     $epic = Epic::factory()->for($project)->withIssues(2)->create(['name' => 'Booking', 'status' => EpicStatus::InProgress]);
-    $project->issues()->where('number', 2)->sole()->update(['title' => 'Book a time']);
     $run = Run::factory()->for($epic)->create(['model' => 'Opus 5.6']);
     app(RecordRunOutcome::class)->handle(app(StartRunEntry::class)->handle($run, 'CB-1'), RunOutcome::NeedsReview, ['question' => 'Which color?']);
-    FollowUp::factory()->for($project)->create(['text' => 'Ask for keys']);
-    foreach (['Manual' => 'Point the domain', 'Found' => 'It is slow'] as $label => $title) {
-        Issue::factory()->for($project)->create(['title' => $title])->labels()->attach($project->account->labels()->where('name', $label)->sole());
-    }
 
-    $this->actingAs($project->account->owner)->get('/projects/CB')->assertSeeInOrder([
-        'Pick up here', 'My Claude · Fable 5.2', 'Pull the changes', 'git pull',
-        'Featured documents', 'The plan',
-        'Next up', 'CB-2 Book a time',
-        'Waiting on you', 'CB-1', 'Which color?', 'Ask for keys', 'Point the domain', 'It is slow',
-        'Epics', 'Booking', 'In Progress', 'At risk', '0 of 2 finished',
-        'Latest run', 'Run on Booking', 'Running', 'Needs review: 1', 'Opus 5.6',
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])->assertSeeInOrder([
+        'New issue', 'Pick up here', 'Written by My Claude (Fable 5.2)', 'Pull the changes', 'git pull',
+        'Waiting on you', 'Which color?', 'Next up', 'Booking run order',
+        'Epics', 'Booking', 'At risk', '0 of 2 finished',
+        'Latest run', 'Booking', 'Running', '1 needs review', '(Opus 5.6)',
+        'Featured documents', 'The plan', 'About', 'Edit project',
     ]);
 });
 
-it('says why an issue that is next up cannot start', function () {
-    $project = Project::factory()->create(['prefix' => 'CB']);
-    Epic::factory()->for($project)->withIssues(1)->create(['status' => EpicStatus::InProgress]);
-    $project->issues()->sole()->update(['is_ready' => false]);
+it('says under the title what is in progress', function (int $inProgress, string $sentence) {
+    $project = Project::factory()->create(['description' => 'Books times.']);
+    Epic::factory()->count($inProgress)->for($project)->withIssues(3)
+        ->sequence(['name' => 'Pre-launch'], ['name' => 'Local demo'], ['name' => 'Clients page'])
+        ->create(['status' => EpicStatus::InProgress]);
+    Epic::factory()->for($project)->create(['status' => EpicStatus::Planned]);
+    $project->issues()->first()?->status()->associate($project->account->statuses()->where('kind', StatusKind::Done)->sole())->save();
 
-    $this->actingAs($project->account->owner)->get('/projects/CB')->assertSee('CB-1 is not marked ready for Claude Code');
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->assertSeeInOrder([$project->name, $sentence, 'Pick up here']);
+})->with([
+    'none' => [0, 'Books times.'],
+    'one' => [1, 'Pre-launch is in progress, with 1 of 3 issues finished.'],
+    'several' => [3, '3 epics are in progress.'],
+]);
+
+it('groups what is waiting by what the person has to do', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    foreach (['Found' => 'It is slow', 'Manual' => 'Point the domain'] as $label => $title) {
+        Issue::factory()->for($project)->create(['title' => $title])->labels()->attach($project->account->labels()->where('name', $label)->sole());
+    }
+    FollowUp::factory()->for($project)->create(['text' => 'Ask for keys']);
+    FollowUp::factory()->for($project)->closed()->create(['text' => 'Dealt with']);
+    Issue::factory()->for($project)->status(StatusKind::InReview)->create(['title' => 'No question asked']);
+    $epic = Epic::factory()->for($project)->withIssues(1)->create();
+    $asked = $project->issues()->latest('number')->first();
+    $asked->update(['title' => 'Hidden by its question']);
+    app(RecordRunOutcome::class)->handle(
+        app(StartRunEntry::class)->handle(Run::factory()->for($epic)->create(), $asked->identifier()),
+        RunOutcome::NeedsReview, ['question' => 'Which color?'],
+    );
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])
+        ->assertSeeInOrder([
+            'Waiting on you', '5',
+            'Answer', 'No question asked', 'Which color?',
+            'Decide', 'Ask for keys',
+            'Do by hand', 'Point the domain',
+            'Review', 'It is slow',
+            'Next up',
+        ])
+        ->assertDontSeeText('Hidden by its question')
+        ->assertDontSee('Dealt with');
+});
+
+it('leaves out a group with nothing in it, and says when nothing is waiting', function () {
+    $project = Project::factory()->create();
+    $page = Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->assertSee('Nothing is waiting on you.');
+    FollowUp::factory()->for($project)->create();
+
+    $page->refresh()->assertSee('Decide')->assertDontSee(['Nothing is waiting on you.', 'Do by hand', 'Answer']);
+});
+
+it('shows five rows of a group before all of them', function () {
+    $project = Project::factory()->create();
+    FollowUp::factory()->count(7)->for($project)->sequence(fn ($sequence) => ['text' => "Question {$sequence->index}."])->create();
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => $project->prefix])
+        ->assertSee(['Question 4.', 'Show all 7'])->assertDontSee('Question 5.')
+        ->call('showAll', 'decide')
+        ->assertSee(['Question 4.', 'Question 6.'])->assertDontSee('Show all 7');
+});
+
+it('says what an issue that is next up waits on', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    Epic::factory()->for($project)->withIssues(5)->create(['status' => EpicStatus::InProgress]);
+    $issues = $project->issues()->orderBy('number')->get();
+    $issues[1]->needs()->attach($issues[0]);
+    $issues[2]->status()->associate($project->account->statuses()->where('kind', StatusKind::InReview)->sole())->save();
+    $issues[3]->update(['is_ready' => false]);
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])
+        ->assertSeeInOrder([
+            'Next up', 'Next', $issues[0]->title,
+            '2nd', $issues[1]->title, 'Waiting on CB-1', 'CB-2',
+            '3rd', $issues[2]->title, 'Waiting on your answer', 'CB-3',
+            '4th', $issues[3]->title, 'Not ready yet', 'CB-4',
+        ])
+        ->assertDontSee('5th');
+});
+
+it('gives each epic in progress its own list of what is next', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    foreach (['Booking', 'Payments'] as $name) {
+        Epic::factory()->for($project)->withIssues(1)->create(['name' => $name, 'status' => EpicStatus::InProgress]);
+    }
+
+    Livewire::actingAs($project->account->owner)->test(ShowProject::class, ['prefix' => 'CB'])
+        ->assertSeeInOrder(['Next up', 'Booking', 'Next', 'CB-1', 'Payments', 'Next', 'CB-2']);
 });
 
 it('edits Pick up here as the signed-in user, and keeps what is ticked', function () {
@@ -198,17 +222,15 @@ it('refuses every change by a viewer', function (string $method, ?Closure $argum
 
     Livewire::actingAs($viewer)->test(ShowProject::class, ['prefix' => $project->prefix])
         ->assertDontSee(['Edit steps', 'Edit project', 'Turn into an issue'])
-        ->set('documentForm.title', 'Changed')
         ->call($method, ...($arguments === null ? [] : $arguments($followUp)))
         ->assertForbidden();
 
     expect(PickUpStep::sole()->is_done)->toBeFalse()
         ->and($followUp->fresh()->isOpen())->toBeTrue()
-        ->and($project->documents()->count() + $project->issues()->count())->toBe(0);
+        ->and($project->issues()->count())->toBe(0);
 })->with([
     'savePickUp' => ['savePickUp'],
     'tickStep' => ['tickStep', fn () => [PickUpStep::sole()->public_id, true]],
     'closeFollowUp' => ['closeFollowUp', fn (FollowUp $followUp) => [$followUp->public_id]],
     'turnIntoIssue' => ['turnIntoIssue', fn (FollowUp $followUp) => [$followUp->public_id]],
-    'createDocument' => ['createDocument'],
 ]);

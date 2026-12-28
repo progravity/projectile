@@ -1,13 +1,15 @@
-@props(['facts', 'own' => null])
+@props(['facts', 'own' => null, 'stacked' => false])
 
 @if ($facts === [])
-    <flux:text>{{ __('None set.') }}</flux:text>
+    <p class="text-sm text-muted">{{ __('None set.') }}</p>
 @else
-    <dl {{ $attributes->class('grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm') }}>
+    <dl {{ $attributes->class(['text-sm', 'space-y-3' => $stacked, 'grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]' => ! $stacked]) }}>
         @foreach (App\Enums\WorkflowFact::cases() as $fact)
             @isset($facts[$fact->value])
-                <dt class="font-medium">{{ $fact->label() }}</dt>
-                <dd class="min-w-0 break-words whitespace-pre-line">{{ $facts[$fact->value] }}@if ($own !== null && ! isset($own[$fact->value])) <span class="text-zinc-500 dark:text-zinc-400">({{ __('from the account') }})</span>@endif</dd>
+                <div @class(['contents' => ! $stacked])>
+                    <dt class="font-medium">{{ $fact->label() }}</dt>
+                    <dd class="min-w-0 break-words whitespace-pre-line text-muted">{{ $facts[$fact->value] }}@if ($own !== null && ! isset($own[$fact->value])) ({{ __('from the account') }})@endif</dd>
+                </div>
             @endisset
         @endforeach
     </dl>
