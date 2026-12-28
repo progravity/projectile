@@ -3,7 +3,10 @@
 use App\Actions\Epics\LeaveIssueOut;
 use App\Actions\Issues\AddIssueNeed;
 use App\Actions\Issues\ChangeIssueStatus;
+use App\Actions\Runs\RecordRunOutcome;
+use App\Actions\Runs\StartRunEntry;
 use App\Enums\EpicStatus;
+use App\Enums\RunOutcome;
 use App\Enums\StatusKind;
 use App\Mcp\Tools\ArrangeEpicTool;
 use App\Mcp\Tools\CreateEpicTool;
@@ -14,6 +17,7 @@ use App\Models\Epic;
 use App\Models\Integration;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Models\Run;
 
 beforeEach(function () {
     $this->integration = Integration::factory()->create();
@@ -63,13 +67,48 @@ it('hands out the next issue, or says why there is none', function () {
 
     $issue = $epic->project->issues()->sole();
     $issue->update(['is_ready' => false]);
-    $next()->assertSee('None. No issue in the run order can start: CB-1 is not marked ready for Claude Code.');
+    $next()->assertSee('None. Nothing is left to run. Not ready: CB-1.');
 
     app(ChangeIssueStatus::class)->handle($issue, StatusKind::Done);
     $next()->assertSee('None. Every issue in the run order is finished.');
 
     app(LeaveIssueOut::class)->handle($epic, 'CB-1', ['reason' => 'Later']);
     $next()->assertSee('None. The run order is empty.');
+});
+
+it('says what is left when there is no next issue', function (array $statuses, string $message) {
+    booking($this->project, count($statuses));
+    foreach ($statuses as $index => $status) {
+        app(ChangeIssueStatus::class)->handle($this->project->issues()->where('number', $index + 1)->sole(), $status);
+    }
+
+    callTool($this->integration, GetNextIssueTool::class, ['epic' => 'CB/booking'])->assertOk()->assertSee("None. {$message}");
+})->with([
+    'all finished or canceled' => [[StatusKind::Done, StatusKind::Canceled], 'Every issue in the run order is finished.'],
+    'only In Review left' => [[StatusKind::InReview, StatusKind::Done, StatusKind::InReview], 'Nothing is left to run. Waiting for review: CB-1, CB-3.'],
+]);
+
+it('does not call an issue In Review finished when its checks passed', function () {
+    $run = Run::factory()->for(booking($this->project, 1))->create();
+    app(RecordRunOutcome::class)->handle(app(StartRunEntry::class)->handle($run, 'CB-1'), RunOutcome::NeedsReview, ['question' => 'Which color?', 'checks_passed' => true]);
+
+    callTool($this->integration, GetNextIssueTool::class, ['epic' => 'CB/booking'])
+        ->assertSee('None. Nothing is left to run. Waiting for review: CB-1.');
+});
+
+it('groups what is left by why, in the tool and on the epic page', function () {
+    $epic = booking($this->project, 7);
+    $issue = fn (int $number) => $this->project->issues()->where('number', $number)->sole();
+    $statuses = [1 => StatusKind::InProgress, 2 => StatusKind::Done, 3 => StatusKind::InReview, 4 => StatusKind::Backlog, 7 => StatusKind::Canceled];
+    foreach ($statuses as $number => $status) {
+        app(ChangeIssueStatus::class)->handle($issue($number), $status);
+    }
+    $issue(5)->update(['is_ready' => false]);
+    app(AddIssueNeed::class)->handle($issue(6), 'CB-1');
+    $message = 'Nothing is left to run. Waiting for review: CB-3. In progress: CB-1. Not ready: CB-4, CB-5. Waiting on another issue: CB-6.';
+
+    callTool($this->integration, GetNextIssueTool::class, ['epic' => 'CB/booking'])->assertSee("None. {$message}");
+    $this->actingAs($this->project->account->owner)->get(route('epics.show', $epic))->assertOk()->assertSee($message);
 });
 
 it('creates an epic as the integration, with milestones', function () {

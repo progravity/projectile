@@ -88,7 +88,41 @@ class Epic extends Model
     }
 
     /**
-     * Why there is no next issue: what holds up each row that is not finished.
+     * What to say when there is no next issue: that all is finished, or what is
+     * left, grouped by why a run cannot start on it.
+     */
+    public function whatIsLeft(): string
+    {
+        if ($this->runOrder->isEmpty()) {
+            return __('The run order is empty.');
+        }
+
+        $left = $this->standing()
+            ->reject(fn (EpicIssue $row): bool => $row->issue->isDone() || $row->issue->isCanceled())
+            ->toBase()
+            ->groupBy(fn (EpicIssue $row): string => match (true) {
+                $row->issue->isInReview() => 'review',
+                $row->issue->isInProgress() => 'progress',
+                $row->isWaiting() => 'waiting',
+                default => 'unready',
+            })
+            ->map->map(fn (EpicIssue $row): string => $row->issue->identifier())->map->join(', ');
+
+        if ($left->isEmpty()) {
+            return __('Every issue in the run order is finished.');
+        }
+
+        return collect([
+            'review' => __('Waiting for review: :issues.', ['issues' => $left->get('review')]),
+            'progress' => __('In progress: :issues.', ['issues' => $left->get('progress')]),
+            'unready' => __('Not ready: :issues.', ['issues' => $left->get('unready')]),
+            'waiting' => __('Waiting on another issue: :issues.', ['issues' => $left->get('waiting')]),
+        ])->intersectByKeys($left)->prepend(__('Nothing is left to run.'))->join(' ');
+    }
+
+    /**
+     * Why a run cannot start its next entry: what holds up each row that is
+     * not finished.
      */
     public function whyNoneIsNext(): string
     {

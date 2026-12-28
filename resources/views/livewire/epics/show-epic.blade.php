@@ -162,7 +162,7 @@
                     </ol>
                 @else
                     @if ($order->next === null && $order->hasMoreToRun())
-                        <p class="mt-2 text-muted">{{ __('Nothing can start yet. Every issue still to come waits on another one or is not ready.') }}</p>
+                        <p class="mt-2 text-muted">{{ $epic->whatIsLeft() }}</p>
                     @endif
                     <x-path class="mt-3.5">
                         @foreach ($order->stretches() as $stretch)

@@ -184,11 +184,11 @@ it('has no command when a run would find nothing to work on, and says when nothi
     putIn($epic, 1, StatusKind::InReview);
     app(AddIssueNeed::class)->handle($epic->project->issues()->where('number', 2)->sole(), 'CB-1');
 
-    epicPage($epic)->assertSee(['/epic-run', 'Nothing can start yet.']);
+    epicPage($epic)->assertSee(['/epic-run', 'Nothing is left to run.']);
 
     putIn($epic, 2, StatusKind::InProgress);
 
-    epicPage($epic)->assertSee('2 to go')->assertDontSee(['/epic-run', 'Nothing can start yet.']);
+    epicPage($epic)->assertSee('2 to go')->assertDontSee(['/epic-run', 'Nothing is left to run.']);
 });
 
 it('puts left-out issues with the same reason on one line', function () {

@@ -28,7 +28,7 @@ class GetNextIssueTool extends ProjectileTool
         $issue = $epic->nextIssue();
 
         if ($issue === null) {
-            return "None. {$epic->whyNoneIsNext()}";
+            return "None. {$epic->whatIsLeft()}";
         }
 
         $row = $epic->runOrder->firstOrFail('issue_id', $issue->id);

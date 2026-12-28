@@ -221,7 +221,7 @@ Milestones count progress like the epic, and include the issues not in this run.
 - The next issue is large and marked "Next". An issue in progress is the same size, marked "Now", with the same supporting line as in Next up. Nothing else is large.
 - Every other issue is one line. "Show needs" adds what each issue needs and, where there is one, what it delivers. An issue that is not ready for a run says "Not ready yet" after its title.
 - A canceled issue stays at its place in `muted`, marked "Canceled".
-- When issues are left but none can start, a sentence under the heading says so.
+- When issues are left but none can start, a line under the heading says what is left, in the words of the `get_next_issue` tool: "Nothing is left to run. Waiting for review: CB-38, CB-50." Its groups are Waiting for review, In progress, Not ready and Waiting on another issue.
 - **Not in this run** follows, with a reason for each. Issues with the same reason share one line that opens.
 - **Edit order** turns the path into a plain list of every issue. Each can be dragged or moved with its up and down buttons, and has an Edit button for what it delivers, its milestone, leaving it out and removing it. An issue cannot go ahead of one it needs; the reason shows on its row. The form to add an issue is below the list. With no run order yet, the form shows without Edit order.
 
