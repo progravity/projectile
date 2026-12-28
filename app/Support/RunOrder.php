@@ -8,9 +8,7 @@ use App\Models\Issue;
 use Illuminate\Support\Collection;
 
 /**
- * An epic's run order as its page shows it. Only a Done issue is finished
- * here, and a canceled one counts for nothing. That is stricter than
- * Issue::isFinished(), which says whether an issue that needs it can go ahead.
+ * An epic's run order as its page shows it.
  */
 readonly class RunOrder
 {
@@ -20,9 +18,8 @@ readonly class RunOrder
     private function __construct(
         public Collection $rows,
         public ?Issue $next,
-        public int $finished,
+        public Progress $progress,
         public int $waiting,
-        public int $total,
     ) {}
 
     public static function of(Epic $epic): self
@@ -32,18 +29,9 @@ readonly class RunOrder
         return new self(
             $rows,
             $epic->nextIssue(),
-            $rows->filter(fn (EpicIssue $row): bool => $row->issue->isDone())->count(),
+            Progress::of($rows),
             $rows->filter(fn (EpicIssue $row): bool => $row->issue->isInReview())->count(),
-            $rows->reject(fn (EpicIssue $row): bool => $row->issue->isCanceled())->count(),
         );
-    }
-
-    /**
-     * How many issues are left to go.
-     */
-    public function left(): int
-    {
-        return $this->total - $this->finished;
     }
 
     /**

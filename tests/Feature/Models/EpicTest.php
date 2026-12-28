@@ -88,15 +88,6 @@ it('does not call a finished or canceled row waiting', function (StatusKind $kin
     expect(waiting($epic))->toBe([]);
 })->with([StatusKind::Done, StatusKind::Canceled]);
 
-it('counts the finished issues in the run order', function () {
-    $epic = epicWith(3);
-    app(ChangeIssueStatus::class)->handle(issueNumber($epic, 1), StatusKind::Done);
-    app(ChangeIssueStatus::class)->handle(issueNumber($epic, 2), StatusKind::Done);
-    app(LeaveIssueOut::class)->handle($epic, 'CB-2', ['reason' => 'Later']);
-
-    expect($epic->fresh()->finishedCount())->toBe(1);
-});
-
 it('has no health before its first run', function () {
     expect(epicWith(1)->health())->toBeNull();
 });

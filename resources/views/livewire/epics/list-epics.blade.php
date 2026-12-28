@@ -11,7 +11,7 @@
                     <a href="{{ route('epics.show', $epic) }}" wire:navigate class="link">{{ $epic->name }}</a>
                     <x-slot:supporting>
                         {{ $epic->summary }}
-                        <x-progress-bar :finished="$epic->finishedCount()" :total="$epic->runOrder->count()" class="mt-2 max-w-xs" />
+                        <x-progress-bar :progress="$epic->progress()" class="mt-2 max-w-xs" />
                     </x-slot:supporting>
                     <x-slot:end>
                         <p>{{ $epic->status->label() }}</p>

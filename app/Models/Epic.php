@@ -8,6 +8,7 @@ use App\Enums\RunOutcome;
 use App\Enums\RunResult;
 use App\Models\Concerns\HasByline;
 use App\Models\Concerns\RecordsChanges;
+use App\Support\Progress;
 use Database\Factories\EpicFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -61,7 +62,7 @@ class Epic extends Model
      * What to load before asking for the health and progress of several epics.
      */
     public const array PROGRESS = [
-        'runOrder.issue:id,status_id', 'runOrder.issue.status', 'runOrder.issue.latestRunEntry:id,issue_id,checks_passed',
+        'runOrder.issue:id,status_id', 'runOrder.issue.status',
         ...self::HEALTH,
     ];
 
@@ -130,13 +131,11 @@ class Epic extends Model
     }
 
     /**
-     * How many issues in the run order are finished.
+     * How far along the run order is.
      */
-    public function finishedCount(): int
+    public function progress(): Progress
     {
-        return $this->runOrder
-            ->loadMissing(['issue:id,project_id,number,title,status_id,is_ready', 'issue.status', 'issue.latestRunEntry:id,issue_id,checks_passed'])
-            ->filter(fn (EpicIssue $row): bool => $row->issue->isFinished())->count();
+        return Progress::of($this->runOrder->loadMissing(['issue:id,project_id,number,title,status_id,is_ready', 'issue.status']));
     }
 
     /**

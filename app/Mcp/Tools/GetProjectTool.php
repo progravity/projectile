@@ -56,7 +56,7 @@ class GetProjectTool extends ProjectileTool
             'epics' => $project->epics()->with(Epic::PROGRESS)->orderBy('id')->get()->map(fn (Epic $epic): array => [
                 'epic' => "{$project->prefix}/{$epic->slug}", 'name' => $epic->name, 'status' => $epic->status->value,
                 'health' => $epic->health()?->value,
-                'progress' => $epic->runOrder->isEmpty() ? null : "{$epic->finishedCount()} of {$epic->runOrder->count()}",
+                'progress' => $epic->progress()->total === 0 ? null : "{$epic->progress()->finished} of {$epic->progress()->total}",
             ])->all(),
             'latest_run' => $project->runs()->latest('id')->first()?->public_id,
             'documents' => $project->documents()->orderBy('title')->get(['public_id', 'title', 'is_featured'])->map(fn (Document $document): array => [

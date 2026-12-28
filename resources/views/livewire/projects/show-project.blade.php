@@ -3,8 +3,13 @@
         <div class="min-w-0 max-sm:w-full sm:flex-1">
             <h1 class="text-title break-words">{{ $project->name }}</h1>
             @if ($inProgress->count() === 1)
-                @php $epic = $inProgress->first(); @endphp
-                <p class="mt-1.5 text-muted">{{ trans_choice(':epic is in progress, with :finished of :count issue finished.|:epic is in progress, with :finished of :count issues finished.', $epic->runOrder->count(), ['epic' => $epic->name, 'finished' => $epic->finishedCount()]) }}</p>
+                @php
+                    $epic = $inProgress->first();
+                    $progress = $epic->progress();
+                @endphp
+                <p class="mt-1.5 text-muted">{{ $progress->total === 0
+                    ? __(':epic is in progress.', ['epic' => $epic->name])
+                    : trans_choice(':epic is in progress, with :finished of :count issue finished.|:epic is in progress, with :finished of :count issues finished.', $progress->total, ['epic' => $epic->name, 'finished' => $progress->finished]) }}</p>
             @elseif ($inProgress->count() > 1)
                 <p class="mt-1.5 text-muted">{{ __(':count epics are in progress.', ['count' => $inProgress->count()]) }}</p>
             @elseif ($project->description)
@@ -173,7 +178,7 @@
                         <span class="min-w-0 font-semibold group-hover:underline">{{ $epic->name }}</span>
                         <x-health :$epic class="shrink-0" />
                     </div>
-                    <x-progress-bar :finished="$epic->finishedCount()" :total="$epic->runOrder->count()" class="mt-2" />
+                    <x-progress-bar :progress="$epic->progress()" class="mt-2" />
                 </a>
             @endforeach
             <a href="{{ route('projects.epics', $project->prefix) }}" wire:navigate class="link flex min-h-11 w-fit items-center">{{ $epicCount > 1 ? __('All :count epics', ['count' => $epicCount]) : __('All epics') }}</a>

@@ -58,8 +58,8 @@
             @endif
         </header>
 
-        @if ($order->total > 0)
-            <x-progress-bar :finished="$order->finished" :total="$order->total" :waiting="$order->waiting" large class="mt-6" />
+        @if ($order->progress->total > 0)
+            <x-progress-bar :progress="$order->progress" :waiting="$order->waiting" large class="mt-6" />
         @endif
 
         @if ($order->hasMoreToRun())
@@ -112,14 +112,14 @@
                     <h2 id="to-go" class="text-section">
                         @if ($order->rows->isEmpty())
                             {{ __('Run order') }}
-                        @elseif ($order->total > 0 && $order->left() === 0)
-                            {{ trans_choice('The only issue is finished|All :count are finished', $order->total) }}
+                        @elseif ($order->progress->isComplete())
+                            {{ trans_choice('The only issue is finished|All :count are finished', $order->progress->total) }}
                         @else
-                            {{ __(':count to go', ['count' => $order->left()]) }}
+                            {{ __(':count to go', ['count' => $order->progress->left()]) }}
                         @endif
                     </h2>
                     <div class="flex gap-6 text-sm">
-                        @if ($order->left() > 0 && ! $editingOrder)
+                        @if ($order->progress->left() > 0 && ! $editingOrder)
                             <button wire:key="needs" type="button" wire:click="$toggle('showsNeeds')" class="link min-h-11">{{ $showsNeeds ? __('Hide needs') : __('Show needs') }}</button>
                         @endif
                         @if ($mayChange)
@@ -273,16 +273,11 @@
                 @foreach ($epic->milestones as $item)
                     @php
                         $rows = $milestoneRows->get($item->id, collect())->reject(fn ($row) => $row->issue->isCanceled());
-                        $finished = $rows->filter(fn ($row) => $row->issue->isDone())->count();
                         $isAfter = $rows->every(fn ($row) => $row->position === null);
                     @endphp
                     <div wire:key="milestone-{{ $item->public_id }}">
                         <h3 class="font-semibold">{{ $item->name }}</h3>
-                        @if ($rows->isEmpty())
-                            <p class="text-xs text-muted">{{ __('No issues yet') }}</p>
-                        @else
-                            <x-progress-bar :$finished :total="$rows->count()" :note="$isAfter ? __('not in this run') : null" class="mt-1.5" />
-                        @endif
+                        <x-progress-bar :progress="App\Support\Progress::of($rows)" :note="$isAfter ? __('not in this run') : null" class="mt-1.5" />
                         @if ($item->description)
                             <x-markdown :text="$item->description" class="mt-1" />
                         @endif

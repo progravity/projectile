@@ -180,7 +180,8 @@ Color and mode are saved on the user, so they follow the user to every device. A
 - **Path.** A vertical list of 36px circles joined by a line, solid between finished steps and dashed after. Finished: `track` background with a check. Current: filled with `accent`. Upcoming: outlined with its number. Waiting on the user: outlined in `warn` with its number.
 - **Command box.** DM Mono on `code`, with a Copy button that says "Copied" for two seconds.
 - **Row.** Title at the left, issue identifier in its own column at the right, a thin line between rows, and an optional supporting line below the title.
-- **Progress bar.** `accent` on `track`, always with the numbers in words, such as "2 of 11 finished".
+- **Progress bar.** `accent` on `track`, always with the numbers in words, such as "2 of 11 finished". With nothing to count, it is one line in `muted`: "No issues yet".
+- **What counts as progress.** It is the same on every page and in the tools. Only a Done issue is finished. One In Review is not, even when its checks passed, although an issue that needs it can then go ahead. A canceled issue counts neither as finished nor as left to go, so it is not in the total either.
 - **Byline.** "Written by Claude Code (Fable 5.2), 2 hours ago".
 - **Empty section.** One plain sentence in `muted`, such as "Nothing is waiting on you."
 
@@ -209,7 +210,7 @@ Right sidebar: Epics (in progress and planned, with health, a progress bar, and 
 3. **The command** to start or continue the run, `/epic-run local-demo`, under "To start the run" before the first run and "To continue the run" after it. Leave it out when nothing is left to run: when no issue is in Backlog or Todo.
 4. **Two tabs**, Run order and Plan. The address remembers the tab.
 
-**What counts.** Only a Done issue is finished here. One In Review is not, even when its checks passed, although an issue that needs it can then go ahead. A canceled issue counts neither as finished nor as left to go, so it is not in the total either. Milestones count the same way, and include the issues not in this run.
+Milestones count progress like the epic, and include the issues not in this run.
 
 **Run order tab.** The heading counts what is left: "17 to go". When everything is finished it says "All 33 are finished". Beside it are "Show needs" and "Edit order".
 
