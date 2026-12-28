@@ -73,9 +73,9 @@
                         </div>
 
                         @error('recovery_code')
-                            <flux:text class="text-warn!">
+                            <p class="text-warn">
                                 {{ $message }}
-                            </flux:text>
+                            </p>
                         @enderror
                     </div>
 
@@ -89,11 +89,10 @@
                 </div>
 
                 <div class="mt-5 space-x-0.5 text-sm leading-5 text-center">
-                    <span class="text-muted">{{ __('or you can') }}</span>
-                    <div class="inline font-medium underline cursor-pointer">
-                        <span x-show="!showRecoveryInput" @click="toggleInput()">{{ __('login using a recovery code') }}</span>
-                        <span x-show="showRecoveryInput" @click="toggleInput()">{{ __('login using an authentication code') }}</span>
-                    </div>
+                    <button type="button" @click="toggleInput()" class="link min-h-11">
+                        <span x-show="!showRecoveryInput">{{ __('Use a recovery code instead') }}</span>
+                        <span x-show="showRecoveryInput">{{ __('Use an authentication code instead') }}</span>
+                    </button>
                 </div>
             </form>
         </div>

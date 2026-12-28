@@ -1,29 +1,19 @@
 <x-layouts::auth :title="__('Email verification')">
-    <div class="mt-4 flex flex-col gap-6">
-        <flux:text class="text-center">
-            {{ __('Please verify your email address by clicking on the link we just emailed to you.') }}
-        </flux:text>
+    <div class="flex flex-col gap-6">
+        <x-auth-header :title="__('Verify your email address')" :description="__('Please verify your email address by clicking on the link we just emailed to you.')" />
 
         @if (session('status') == 'verification-link-sent')
-            <flux:text class="text-center font-medium text-ink!">
-                {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-            </flux:text>
+            <x-auth-session-status class="text-center" :status="__('A new verification link has been sent to the email address you provided during registration.')" />
         @endif
 
-        <div class="flex flex-col items-center justify-between space-y-3">
-            <form method="POST" action="{{ route('verification.send') }}">
-                @csrf
-                <flux:button type="submit" variant="primary" class="w-full">
-                    {{ __('Resend verification email') }}
-                </flux:button>
-            </form>
+        <form method="POST" action="{{ route('verification.send') }}">
+            @csrf
+            <flux:button type="submit" variant="primary" class="w-full">{{ __('Resend verification email') }}</flux:button>
+        </form>
 
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <flux:button variant="ghost" type="submit" class="text-sm cursor-pointer" data-test="logout-button">
-                    {{ __('Log out') }}
-                </flux:button>
-            </form>
-        </div>
+        <form method="POST" action="{{ route('logout') }}" class="text-center">
+            @csrf
+            <button type="submit" class="link min-h-11 text-sm" data-test="logout-button">{{ __('Log out') }}</button>
+        </form>
     </div>
 </x-layouts::auth>

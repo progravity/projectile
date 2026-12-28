@@ -30,7 +30,7 @@
                 <input type="hidden" name="auth_token" value="{{ $authToken }}">
                 <input type="hidden" name="account" value="{{ $account->public_id }}">
 
-                <flux:text>{{ __('In :account, it will be able to:', ['account' => $account->name]) }}</flux:text>
+                <p class="text-muted">{{ __('In :account, it will be able to:', ['account' => $account->name]) }}</p>
                 <ul class="list-disc ps-5 text-sm">
                     @foreach ($scopes as $scope)
                         <li>{{ $scope->description }}</li>
@@ -64,11 +64,11 @@
                 </flux:select>
             </form>
         @else
-            <flux:text>{{ __('Only the owner or an administrator of the account can connect an AI to it.') }}</flux:text>
+            <p class="text-muted">{{ __('Only the owner or an administrator of the account can connect an AI to it.') }}</p>
         @endif
 
         @if ($returnHost)
-            <flux:text class="text-sm">{{ __('Either way, you’ll go back to :host.', ['host' => $returnHost]) }}</flux:text>
+            <p class="text-sm text-muted">{{ __('Either way, you’ll go back to :host.', ['host' => $returnHost]) }}</p>
         @endif
 
         <div class="flex gap-2">

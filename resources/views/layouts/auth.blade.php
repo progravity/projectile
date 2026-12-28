@@ -8,16 +8,8 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="flex min-h-dvh flex-col bg-ground text-base text-ink antialiased">
-        <header class="flex justify-center pt-8 pb-5">
-            <x-app-logo wire:navigate />
-        </header>
-
-        <main class="mx-3 mb-3 flex flex-1 flex-col items-center rounded-card bg-card px-5 py-10 sm:justify-center">
-            <div class="flex w-full max-w-sm flex-col gap-6">
-                {{ $slot }}
-            </div>
-        </main>
+    <body class="bg-ground text-base text-ink antialiased">
+        <x-centered-card wire:navigate>{{ $slot }}</x-centered-card>
 
         @persist('toast')
             <flux:toast.group>
