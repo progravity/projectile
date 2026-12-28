@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epic, run order (needs shown, one finished group open)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#e6e8ea}
+a{color:var(--accent);text-decoration:none}a:hover{color:var(--ink);text-decoration:underline}
+button{cursor:pointer}[data-hover]:hover{background:var(--track)!important}[data-rail]:hover>[data-tip],[data-rail]:focus-visible>[data-tip]{visibility:visible!important}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}input::placeholder{color:var(--muted);opacity:1}
+</style>
+</head>
+<body>
+<div style="--ground: #e6e8ea; --card: #ffffff; --ink: #191a1b; --ink2: #36383a; --muted: #484b4e; --accent: #7c350a; --line: #d1d4d6; --field: #7c8084; --code: #f3f4f5; --track: #d8dadc; --btnfg: #ffffff; --warn: #861b29; color-scheme: light; position: relative; min-height: 100vh; display: flex; background: var(--ground); color: var(--ink); font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+
+<nav aria-label="Sidebar" style="position: relative; z-index: 5; width: 280px; flex-shrink: 0; box-sizing: border-box; padding: 0 12px; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; padding: 16px 0 4px; background: var(--ground)"><a href="#" style="display: inline-flex; align-items: center; gap: 10px; margin-left: 10px; font-weight: 700; font-size: 20px; color: var(--ink)"><span style="display: inline-flex; color: var(--accent)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M3 16C5.5 8.5 10 5 16.5 4.5"/><circle cx="16.5" cy="4.5" r="1.4" fill="currentColor"/></svg></span>Projectile</a>
+<div style="margin-left: auto"><button type="button" data-hover data-rail aria-expanded="true" aria-label="Minimize sidebar" style="position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; font: inherit; background: transparent; color: var(--ink)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2.75" y="4" width="4.75" height="12" fill="currentColor" stroke="none" opacity="0.45"></rect><rect x="2" y="3.5" width="16" height="13" rx="3"></rect><path d="M7.5 3.5v13"></path></svg><span data-tip aria-hidden="true" style="position: absolute; left: 52px; top: 6px; visibility: hidden; padding: 4px 12px; border-radius: 8px; background: var(--ink); color: var(--card); font-size: 15px; font-weight: 500; line-height: 24px; white-space: nowrap; z-index: 9">Minimize sidebar</span></button>
+</div>
+</div>
+<div style="margin-top: 6px; display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; justify-content: space-between; padding-left: 10px; font-weight: 600; color: var(--muted)">Projects<button type="button" title="New project" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--ink2)"><svg role="img" aria-label="New project" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M10 4v12M4 10h12"/></svg></button>
+</div>
+<a href="#" aria-expanded="false" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span style="display: inline-flex; color: var(--muted)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m8 5 5 5-5 5"/></svg></span><span style="color: var(--ink); font-weight: 500">Chatterwild</span><span style="margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400">CHA</span></a>
+<a href="#" aria-expanded="true" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span style="display: inline-flex; color: var(--muted)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m5 8 5 5 5-5"/></svg></span><span style="color: var(--ink); font-weight: 700">CodeBearing</span><span style="margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400">CB</span></a>
+<div style="margin: 2px 0 6px 17px; padding-left: 8px; border-left: 1px solid var(--field); display: flex; flex-direction: column; gap: 1px">
+<a href="project-home.html" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M3 9.5 10 3l7 6.5V17h-4.5v-4.5h-5V17H3z"/></svg><span>Home</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="10" cy="10" r="7"/><path d="m7 10 2.2 2.2L13.2 8"/></svg><span>Issues</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m10 3 7 3.8-7 3.8-7-3.8z"/><path d="m3 10.6 7 3.8 7-3.8"/></svg><span>Epics</span></a>
+<div style="margin: 2px 0 6px 17px; padding-left: 8px; border-left: 1px solid var(--field); display: flex; flex-direction: column; gap: 1px"><a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span>Pre-launch</span></a>
+<a href="#" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: var(--card); color: var(--ink); font-weight: 600"><span>Local demo</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span>Clients page</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span style="color: var(--muted)">8 more</span></a>
+</div>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 4v12l10-6z"/></svg><span>Runs</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 17V3.5h9l-1.8 3.2L14 10H5"/></svg><span>Follow-ups</span><span style="margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700">2</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5.5 2.5h6l3.5 3.5v11.5h-9.5z"/><path d="M11.5 2.5V6H15"/></svg><span>Documents</span></a>
+</div>
+<a href="#" aria-expanded="false" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span style="display: inline-flex; color: var(--muted)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m8 5 5 5-5 5"/></svg></span><span style="color: var(--ink); font-weight: 500">Coming Through!</span><span style="margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400">COM</span></a>
+<a href="#" aria-expanded="false" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span style="display: inline-flex; color: var(--muted)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m8 5 5 5-5 5"/></svg></span><span style="color: var(--ink); font-weight: 500">Projectile</span><span style="margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400">PRJ</span></a>
+<a href="#" aria-expanded="false" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span style="display: inline-flex; color: var(--muted)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m8 5 5 5-5 5"/></svg></span><span style="color: var(--ink); font-weight: 500">ToucanTrove</span><span style="margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400">TOU</span></a>
+<a href="#" aria-expanded="false" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><span style="display: inline-flex; color: var(--muted)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m8 5 5 5-5 5"/></svg></span><span style="color: var(--ink); font-weight: 500">TurtleDo</span><span style="margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400">TUR</span></a>
+</div>
+<div style="flex-grow: 1; min-height: 24px"></div>
+<div style="position: sticky; bottom: 0; z-index: 3; padding: 8px 0 12px; background: var(--ground); display: flex; flex-direction: column; gap: 1px"><div style="position: relative"><button type="button" data-hover aria-expanded="false" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink2); font: inherit; font-weight: 500; text-align: left"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M4.9 4.9 6 6M14 14l1.1 1.1M15.1 4.9 14 6M6 14l-1.1 1.1"/></svg><span>Appearance</span><span style="margin-left: auto; font-weight: 400; color: var(--muted)">Copper</span></button>
+</div>
+<a href="#" data-hover style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M7 3v4M13 3v4M5 7h10v3a5 5 0 0 1-10 0zM10 15v2.5"/></svg><span>Integrations</span></a>
+<a href="#" data-hover style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; background: transparent; color: var(--ink2); font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M3 6h9M15.5 6H17M3 14h1.5M8 14h9"/><circle cx="13.7" cy="6" r="1.8"/><circle cx="6.2" cy="14" r="1.8"/></svg><span>Settings</span></a>
+</div>
+</nav>
+<main style="flex: 1 1 0; min-width: 0; box-sizing: border-box; margin: 12px 0; padding: 32px 52px 48px; background: var(--card); border-radius: 18px; font-size: 18px"><div style="max-width: 800px; margin: 0 auto">
+<div style="font-size: 16px; color: var(--muted)"><a href="project-home.html">CodeBearing</a> <span aria-hidden="true">/</span> <a href="#">Epics</a>
+</div>
+<h1 style="margin: 6px 0 0; font-size: 38px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em">Local demo</h1>
+<p style="margin: 8px 0 0; line-height: 1.5; color: var(--ink2)">The whole app running locally, usable end to end the way a client would use it, with payments, time and email faked.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-top: 24px"><span><strong style="font-size: 22px">16 of 33</strong> finished</span><span style="font-weight: 600; color: var(--warn)">1 waiting on you</span></div>
+<div role="img" aria-label="16 of 33 finished, 1 waiting on you" style="display: flex; gap: 2px; height: 10px; margin-top: 8px; border-radius: 5px; overflow: hidden; background: var(--track)"><div style="width: 48.5%; background: var(--accent)"></div>
+<div style="width: 3%; background: var(--warn)"></div>
+</div>
+<p style="margin: 22px 0 -4px; font-size: 16px; font-weight: 600; color: var(--muted)">To continue the run</p><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 3px 4px 3px 16px"><code style="min-width: 0; overflow-wrap: anywhere; font-family: 'DM Mono', monospace; font-size: 16px; color: var(--ink)">/epic-run local-demo</code><button type="button" style="flex-shrink: 0; min-height: 44px; padding: 0 16px; background: transparent; border: 0; font: inherit; font-weight: 600; color: var(--accent)">Copy</button>
+</div>
+<div role="tablist" aria-label="Epic" style="display: flex; gap: 28px; margin-top: 32px; border-bottom: 1px solid var(--line)"><button type="button" role="tab" aria-selected="true" style="min-height: 48px; padding: 0 2px; margin-bottom: -1px; background: transparent; border: 0; border-bottom: 3px solid #7c350a; font: inherit; font-weight: 700; color: #191a1b">Run order</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 48px; padding: 0 2px; margin-bottom: -1px; background: transparent; border: 0; border-bottom: 3px solid transparent; font: inherit; font-weight: 500; color: #484b4e">Plan</button>
+</div>
+<section aria-labelledby="ro" style="margin-top: 28px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px"><h2 id="ro" style="margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em">17 to go</h2><div style="display: flex; gap: 24px"><button type="button" aria-pressed="true" style="background: transparent; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); font-size: 16px; min-height: 44px">Hide needs</button>
+<button type="button" style="background: transparent; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); font-size: 16px; min-height: 44px">Reorder</button>
+</div>
+</div>
+<ol style="list-style: none; margin: 14px 0 0; padding: 0"><li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--track); color: var(--ink)"><svg role="img" aria-label="Finished" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg></span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px solid var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 18px"><button type="button" aria-expanded="false" style="display: inline-flex; align-items: center; gap: 8px; min-height: 30px; background: transparent; border: 0; padding: 0; font: inherit; color: var(--muted)">1 to 10 are finished<span style="display: inline-flex; color: var(--accent)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m8 5 5 5-5 5"/></svg></span></button>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 2px solid var(--warn); color: var(--warn)">11</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px solid var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 22px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 600; line-height: 1.5; ">Show a coming pause to the client and the operator<div style="margin-top: 10px; padding: 14px 18px; border-radius: 10px; background: var(--code); border: 1px solid var(--line); font-weight: 400"><div style="font-size: 16px; font-weight: 700; color: var(--warn)">Waiting on your answer</div>
+<div style="margin-top: 2px">Should the client see the exact pause date, or only the month?</div>
+<button type="button" style="background: transparent; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); min-height: 44px; margin-bottom: -8px">Answer</button>
+</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-38</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--track); color: var(--ink)"><svg role="img" aria-label="Finished" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg></span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px solid var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 18px"><button type="button" aria-expanded="true" style="display: inline-flex; align-items: center; gap: 8px; min-height: 30px; background: transparent; border: 0; padding: 0; font: inherit; color: var(--muted)">12 to 17 are finished<span style="display: inline-flex; color: var(--accent)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m5 8 5 5 5-5"/></svg></span></button>
+<ol style="list-style: none; margin: 8px 0 4px; padding: 0"><li style="display: flex; align-items: baseline; gap: 12px; padding: 5px 0"><span style="width: 26px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums">12</span><span style="flex: 1 1 0; min-width: 0; font-size: 17px; color: var(--ink2)">Change level from the billing page</span><a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-33</a>
+</li>
+<li style="display: flex; align-items: baseline; gap: 12px; padding: 5px 0"><span style="width: 26px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums">13</span><span style="flex: 1 1 0; min-width: 0; font-size: 17px; color: var(--ink2)">Handle a failed renewal payment</span><a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-35</a>
+</li>
+<li style="display: flex; align-items: baseline; gap: 12px; padding: 5px 0"><span style="width: 26px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums">14</span><span style="flex: 1 1 0; min-width: 0; font-size: 17px; color: var(--ink2)">Resume a paused plan from the billing page</span><a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-37</a>
+</li>
+<li style="display: flex; align-items: baseline; gap: 12px; padding: 5px 0"><span style="width: 26px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums">15</span><span style="flex: 1 1 0; min-width: 0; font-size: 17px; color: var(--ink2)">Remove the engagement and order code</span><a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-20</a>
+</li>
+<li style="display: flex; align-items: baseline; gap: 12px; padding: 5px 0"><span style="width: 26px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums">16</span><span style="flex: 1 1 0; min-width: 0; font-size: 17px; color: var(--ink2)">One Account menu for profile, members, billing and deleting the account</span><a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-26</a>
+</li>
+<li style="display: flex; align-items: baseline; gap: 12px; padding: 5px 0"><span style="width: 26px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums">17</span><span style="flex: 1 1 0; min-width: 0; font-size: 17px; color: var(--ink2)">Require a verified email to request a consultation</span><a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-19</a>
+</li>
+</ol></div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--accent); color: var(--btnfg)">18</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 26px"><div style="font-size: 16px; font-weight: 700; color: var(--accent); line-height: 1.3; margin-top: -3px">Next</div>
+<div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 22px; font-weight: 700; line-height: 1.5; ">Start an Advisor plan and land on the Advisor home<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-31, CB-32, CB-34 (all finished)</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-39</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">19</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">A client can open only the pages their plan includes<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-39</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-40</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">20</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Scan an Advisor client’s sites every week<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-39</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-41</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">21</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Tell an Advisor client when a grade changes<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-41</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-45</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">22</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Fix prompts on findings for Advisor clients<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-39</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-42</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">23</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Check whether an Advisor client’s sites are up<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-39</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-43</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">24</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Email an Advisor client when a site goes down and comes back<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-43</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-47</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">25</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Show uptime on the Advisor home<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-43</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-48</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">26</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">An Advisor client can send the operator a question<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-39</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-44</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">27</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">The operator answers Advisor questions<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-44</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-49</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">28</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Describe Advisor on the public pricing as available<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-41, CB-42, CB-48, CB-49</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-50</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">29</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Email the other side when someone replies on an Advisor question<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-49</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-66</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">30</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Keep Advisor clients out of the operator’s task pages<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-40</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-67</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">31</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">End an open uptime incident when the checks stop<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-48</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-68</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">32</span><div style="flex-grow: 1; min-height: 6px; width: 0; border-left: 2px dashed var(--field); margin: 3px 0"></div>
+</div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 14px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Dev scenarios for every plan state<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-34, CB-35, CB-36, CB-39</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-51</a>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 18px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--field); color: var(--ink2); font-weight: 500">33</span></div>
+<div style="flex: 1 1 0; min-width: 0; padding: 4px 0 0px"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Local walkthrough guide for the client journeys<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Needs CB-19, CB-23, CB-50, CB-51, CB-66, CB-67, CB-68</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-52</a>
+</div>
+</div>
+</li>
+</ol></section>
+<section aria-labelledby="lo" style="margin-top: 48px"><h2 id="lo" style="margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em">Not in this run <span style="font-weight: 500; color: var(--muted)">11</span></h2><ul style="list-style: none; margin: 16px 0 0; padding: 0"><li style="padding: 13px 0; border-top: 1px solid var(--line)"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Cancel a plan from the billing page<div style="font-size: 16px; font-weight: 400; color: var(--muted)">Waits on CB-8: what ending a plan does to its open tasks and asks.</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-25</a>
+</div>
+</li>
+<li style="padding: 13px 0; border-top: 1px solid var(--line)"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Plan: Code scanning<div style="font-size: 16px; font-weight: 400; color: var(--muted)">A planning step with decisions still to make.</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-27</a>
+</div>
+</li>
+<li style="padding: 13px 0; border-top: 1px solid var(--line)"><div style="display: flex; align-items: baseline; gap: 16px"><div style="flex: 1 1 0; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.5; ">Fix prompts for the remaining scan categories<div style="font-size: 16px; font-weight: 400; color: var(--muted)">A placeholder, to be split up once CB-42 reports the categories.</div>
+</div>
+<a href="#" style="flex-shrink: 0; width: 56px; text-align: right; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent)">CB-46</a>
+</div>
+</li>
+<li style="padding: 13px 0; border-top: 1px solid var(--line)"><button type="button" aria-expanded="false" style="display: flex; align-items: center; gap: 8px; background: transparent; border: 0; padding: 0; font: inherit; font-weight: 500; color: var(--ink)">8 audits, one per domain<span style="display: inline-flex; color: var(--accent)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="m8 5 5 5-5 5"/></svg></span></button>
+<div style="font-size: 16px; color: var(--muted)">Run the docs-audit skill on each one after the run.</div>
+</li>
+</ul></section>
+</div>
+</main>
+<aside aria-label="Epic details" style="position: relative; z-index: 3; width: 292px; flex-shrink: 0; box-sizing: border-box; padding: 0 12px 24px">
+<div style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; padding: 16px 0 4px; background: var(--ground)"><button type="button" data-hover data-rail aria-expanded="true" aria-label="Minimize details" style="position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; font: inherit; background: transparent; color: var(--ink)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="12.5" y="4" width="4.75" height="12" fill="currentColor" stroke="none" opacity="0.45"></rect><rect x="2" y="3.5" width="16" height="13" rx="3"></rect><path d="M12.5 3.5v13"></path></svg><span data-tip aria-hidden="true" style="position: absolute; right: 52px; top: 6px; visibility: hidden; padding: 4px 12px; border-radius: 8px; background: var(--ink); color: var(--card); font-size: 15px; font-weight: 500; line-height: 24px; white-space: nowrap; z-index: 9">Minimize details</span></button>
+<span style="margin-left: 6px; font-weight: 600; color: var(--muted)">Details</span></div>
+<div style="padding: 14px 12px 0 14px; display: flex; flex-direction: column; gap: 32px"><section aria-labelledby="ms"><h2 id="ms" style="margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.3">Milestones</h2><div style="padding: 9px 0"><div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Local test kit</span></div>
+<div style="margin: 7px 0 4px"><div role="img" aria-label="4 of 6 finished" style="height: 6px; border-radius: 3px; background: var(--track)"><div style="width: 67%; height: 6px; border-radius: 3px; background: var(--accent)"></div>
+</div>
+</div>
+<div style="font-size: 15px; color: var(--muted)">4 of 6 finished</div>
+</div>
+<div style="padding: 9px 0"><div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Billing and account pages</span></div>
+<div style="margin: 7px 0 4px"><div role="img" aria-label="11 of 12 finished" style="height: 6px; border-radius: 3px; background: var(--track)"><div style="width: 92%; height: 6px; border-radius: 3px; background: var(--accent)"></div>
+</div>
+</div>
+<div style="font-size: 15px; color: var(--muted)">11 of 12 finished</div>
+</div>
+<div style="padding: 9px 0"><div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Advisor</span></div>
+<div style="margin: 7px 0 4px"><div role="img" aria-label="0 of 14 finished" style="height: 6px; border-radius: 3px; background: var(--track)"><div style="width: 0%; height: 6px; border-radius: 3px; background: var(--accent)"></div>
+</div>
+</div>
+<div style="font-size: 15px; color: var(--muted)">0 of 14 finished</div>
+</div>
+<div style="padding: 9px 0"><div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Domain rules</span></div>
+<div style="margin: 7px 0 4px"><div role="img" aria-label="0 of 8 finished" style="height: 6px; border-radius: 3px; background: var(--track)"><div style="width: 0%; height: 6px; border-radius: 3px; background: var(--accent)"></div>
+</div>
+</div>
+<div style="font-size: 15px; color: var(--muted)">0 of 8 finished, after the run</div>
+</div>
+</section>
+<section aria-labelledby="lr"><h2 id="lr" style="margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.3">Latest run</h2><p style="margin: 2px 0 0"><a href="#" style="font-weight: 600">Dec 13</a>, reached the time cap</p><p style="margin: 2px 0 0">7 issues closed, 1 left for review</p><p style="margin: 2px 0 0; font-size: 15px; color: var(--muted)">Claude Code (Fable 5.2)</p><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 600">All runs</a>
+</section>
+<section aria-labelledby="rs"><h2 id="rs" style="margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.3">Run settings</h2><dl style="margin: 0"><div style="padding: 5px 0"><dt style="font-size: 15px; color: var(--muted)">Repository</dt><dd style="margin: 0; overflow-wrap: anywhere">codebearing</dd></div>
+<div style="padding: 5px 0"><dt style="font-size: 15px; color: var(--muted)">Branch</dt><dd style="margin: 0; overflow-wrap: anywhere">epic/local-demo</dd></div>
+<div style="padding: 5px 0"><dt style="font-size: 15px; color: var(--muted)">Commit message</dt><dd style="margin: 0; overflow-wrap: anywhere">CB-22: issue title</dd></div>
+<div style="padding: 5px 0"><dt style="font-size: 15px; color: var(--muted)">Time cap</dt><dd style="margin: 0; overflow-wrap: anywhere">3 hours</dd></div>
+</dl></section>
+</div>
+</aside>
+</div>
+</body>
+</html>

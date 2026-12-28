@@ -21,6 +21,7 @@ everything that passes between them.
   `CB-24`, and also accept the public ID of either. Anything else that appears
   in one uses a public ID from the Auth package (`HasPublicId`).
 - Date and time columns end in `_at`.
+- Every page follows `docs/design/design.md`. Use its color tokens, never raw colors.
 - Production has real data. Add a new migration for every schema change, and
   never edit a migration that has already run.
 
