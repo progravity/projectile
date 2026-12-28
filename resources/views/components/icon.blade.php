@@ -18,6 +18,9 @@
         @case('about') <circle cx="10" cy="10" r="7" /><path d="M10 9.2v4.3M10 6.4v.1" /> @break
         @case('facts') <path d="M7.5 5H17M7.5 10H17M7.5 15H17M3.4 5h.1M3.4 10h.1M3.4 15h.1" /> @break
         @case('milestones') <path d="M10 2.5v15M10 4h6l-1.5 2L16 8h-6M10 10H4l-1.5 1.7L4 13.5h6" /> @break
+        @case('times') <circle cx="10" cy="10" r="7" /><path d="M10 6v4l2.8 1.8" /> @break
+        @case('commit') <circle cx="10" cy="10" r="3" /><path d="M2.5 10H7M13 10h4.5" /> @break
+        @case('featured') <path d="m10 2.8 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7z" /> @break
         @case('light') <circle cx="10" cy="10" r="3.2" /><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M4.9 4.9 6 6M14 14l1.1 1.1M15.1 4.9 14 6M6 14l-1.1 1.1" /> @break
         @case('dark') <path d="M16 11.8A6.6 6.6 0 0 1 8.2 4a6.6 6.6 0 1 0 7.8 7.8z" /> @break
         @case('system') <circle cx="10" cy="10" r="6.5" /><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" /> @break

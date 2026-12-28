@@ -1,32 +1,42 @@
-@props(['entry'])
+@props(['entry', 'issue' => null, 'byline' => null])
 
-<div {{ $attributes->class('space-y-3') }}>
-    <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt class="font-medium">{{ __('Commit') }}</dt>
-        <dd class="font-mono break-all">{{ $entry->commit ?? __('None') }}</dd>
-        <dt class="font-medium">{{ __('Checks') }}</dt>
-        <dd>{{ match ($entry->checks_passed) { true => __('Passed'), false => __('Did not pass'), null => __('Not recorded') } }}</dd>
-        @if ($entry->question)
-            <dt class="font-medium">{{ __('Question') }}</dt>
-            <dd class="whitespace-pre-line">{{ $entry->question }}</dd>
-        @endif
-        @if ($entry->note)
-            <dt class="font-medium">{{ $entry->outcome?->noteLabel() ?? __('Note') }}</dt>
-            <dd class="whitespace-pre-line">{{ $entry->note }}</dd>
-        @endif
-    </dl>
-
-    @foreach ([
+{{-- What a run did on one issue, as a row. The slot is its title. --}}
+@php
+    $facts = array_filter([
+        match ($entry->checks_passed) { true => __('Checks passed'), false => __('Checks did not pass'), null => null },
+        $entry->commit ? __('Commit :commit', ['commit' => $entry->commit]) : null,
+    ]);
+    $parts = array_filter([
         __('Deviations') => $entry->deviations,
         __('Noticed') => $entry->noticed,
         __('Deploy notes') => $entry->deploy_notes,
         __('Draft copy') => $entry->draft_copy,
-    ] as $heading => $text)
-        @if ($text)
-            <div class="space-y-1">
-                <h4 class="font-semibold">{{ $heading }}</h4>
-                <x-markdown :$text />
-            </div>
+    ]);
+@endphp
+
+<x-row :$issue {{ $attributes }}>
+    {{ $slot }}
+    <x-slot:supporting>
+        <p><x-run-outcome :$entry />@foreach ($facts as $fact) &middot; <span class="wrap-anywhere">{{ $fact }}</span>@endforeach</p>
+        {{ $byline }}
+        @if ($entry->question)
+            <p class="mt-1.5 break-words whitespace-pre-line text-ink"><span class="font-semibold">{{ __('Question') }}:</span> {{ $entry->question }}</p>
         @endif
-    @endforeach
-</div>
+        @if ($entry->note)
+            <p class="mt-1.5 break-words whitespace-pre-line text-ink"><span class="font-semibold">{{ $entry->outcome?->noteLabel() ?? __('Note') }}:</span> {{ $entry->note }}</p>
+        @endif
+        @if ($parts !== [])
+            <x-fold class="mt-1.5 text-ink">
+                <x-slot:summary><span class="font-semibold">{{ Arr::join(array_keys($parts), ', ', __(' and ')) }}</span></x-slot:summary>
+                <div class="mt-2 mb-3 space-y-5">
+                    @foreach ($parts as $heading => $text)
+                        <section>
+                            <h3 class="mb-1 text-aside">{{ $heading }}</h3>
+                            <x-markdown :$text />
+                        </section>
+                    @endforeach
+                </div>
+            </x-fold>
+        @endif
+    </x-slot:supporting>
+</x-row>

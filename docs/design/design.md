@@ -178,7 +178,9 @@ Color and mode are saved on the user, so they follow the user to every device. A
 ## Shared pieces
 
 - **Path.** A vertical list of 36px circles joined by a line, solid between finished steps and dashed after. Finished: `track` background with a check. Current: filled with `accent`. Upcoming: outlined with its number. Waiting on the user: outlined in `warn` with its number.
-- **Command box.** DM Mono on `code`, with a Copy button that says "Copied" for two seconds.
+- **Command box.** DM Mono on `code`, with a Copy button that says "Copied" for two seconds. In a row with no room for the box, the Copy button stands alone.
+- **Waiting callout.** On `code`, with "Waiting on your answer" in `warn`, the question, and Answer. Without a question it says "Check the work". The epic page and the issue page use the same one.
+- **Markdown.** It looks the same wherever it appears: 18px with a line height of 1.65, headings of 22px at most, so they stay below the page's own section headings, and code in DM Mono on `code`. A long line of code and a wide table scroll inside their own box, and never the page.
 - **Row.** Title at the left, issue identifier in its own column at the right, a thin line between rows, and an optional supporting line below the title.
 - **Progress bar.** `accent` on `track`, always with the numbers in words, such as "2 of 11 finished". With nothing to count, it is one line in `muted`: "No issues yet".
 - **What counts as progress.** It is the same on every page and in the tools. Only a Done issue is finished. One In Review is not, even when its checks passed, although an issue that needs it can then go ahead. A canceled issue counts neither as finished nor as left to go, so it is not in the total either.
@@ -229,6 +231,51 @@ Milestones count progress like the epic, and include the issues not in this run.
 
 Right sidebar: Milestones with progress, Latest run with the epic's health and a link to all of the epic's runs, Run settings, and About with the status and who wrote it. Leave out Milestones when there are none.
 
-## Every other page
+## Issue page
 
-Issue, run, document, lists, settings, All projects and the signed-out pages use the same shell, card, type, rows and tokens. Put the text and anything to act on in the card, and facts such as status, labels, domain, epic and dates in the right sidebar.
+1. **A trail** to its project and, if it is in one, its epic. Then the identifier, the title and Edit issue.
+2. **The waiting callout**, only while the issue is In Review.
+3. **The command**, `/issue-run CB-24`, only when a run could start the issue now: it is in Todo, ready, and everything it needs is finished. When it is still to come but cannot start, one line says why: "Waiting on CB-63" or "Not ready yet".
+4. **The description**, then **Agent notes**. Leave out an empty one.
+5. **Runs.** One row per run that worked on it, as on the run page. Leave it out when there are none.
+6. **Comments**, with the form to add one, and the history as a closed line.
+
+Right sidebar: Facts (status, ready, labels, domain) with Edit facts; Run order, such as "18 of 33 in Local demo", with what it delivers and its milestone; Needs, with Edit needs; Needed by; and About, with who wrote it and the dates. The place in the run order counts every issue in it, canceled ones too, so it matches the numbers on the epic page's path.
+
+## Run page
+
+1. **A trail** to the project and its runs, a title that says what it worked on and when, "Run on Local demo, Jan 2, 2027", and one sentence with the result: "It closed 5 issues and left 1 for review." It ends in "then reached its time cap" or "then stopped early" when it did not finish, and a run still going says so.
+2. **Issues.** One row for each: its title and identifier, the outcome, checks and commit, and any question or note. An outcome that waits on the user is in `warn`. The written parts, such as Deviations and Noticed, fold into one line that names them.
+3. **Summary**, as the run wrote it, and the history as a closed line.
+
+Right sidebar: Facts (what it worked on, result, integration, model, effort), Times, and Starting commit. Commits are in Figtree, since DM Mono is for commands.
+
+## Document page
+
+A trail, the title with Edit document, the byline, and the text. The history is a closed line at the end. Right sidebar: the switch that features it on the project home, and About with the dates.
+
+## Lists
+
+Issues, Epics, Runs, Follow-ups and Documents each have a trail, a title with one button that leads to the form to add one, the filters in one line, and rows. The form is below the rows.
+
+- **Issues** are grouped by status, in the order In Review, In Progress, Todo, Backlog, Done, Canceled, each heading with its count. Done and Canceled are folded until they are opened or filtered for. A group shows 50, then "Show all 120".
+- **Epics** show the summary and the progress bar, with the status and health at the right.
+- **Runs** show who ran it and when, with the result and how many issues it worked on at the right.
+- **Follow-ups** show the text, the byline and where it came from. A closed one says how it was closed. An open one is dealt with on the project home.
+- **Documents** show the title, and "Featured" at the right when it is.
+
+## All projects
+
+One row per project: its name and prefix, its first Pick up here step not yet done with a Copy button if the step has a command, and at the right how much is waiting on the user, in `warn`, or "Nothing waiting". The documents that belong to the account follow, then the forms.
+
+## Settings and forms
+
+One column of fields. A label is above its field, with any help between them in `muted`. A page has one main button, for its first form; the buttons of its other forms are plain. The settings pages share the title "Settings" and a line of tabs.
+
+A form for editing opens in place of what it edits, and has Save and Cancel.
+
+## Signed-out and error pages
+
+One card of at most 448px in the middle of `ground`, with the logo above it. The title is 28px. The main button is as wide as the card.
+
+An error page says in plain words what happened and what to do, links back to Projectile, and gives the error's number last. It has the user's colors when they are known, and never looks for them, since the database may be what failed. The page shown during maintenance is the same card with an email field.

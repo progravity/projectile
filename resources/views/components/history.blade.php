@@ -11,13 +11,13 @@
         @forelse ($changes->take($limit) as $change)
             <li wire:key="change-{{ $loop->remaining }}-{{ $changes->count() }}">
                 <x-byline :of="$change" :at="$change->created_at" />
-                <flux:text class="break-words">{{ Str::ucfirst($change->what) }}</flux:text>
+                <p class="break-words">{{ Str::ucfirst($change->what) }}</p>
             </li>
         @empty
-            <li><flux:text>{{ __('No changes yet.') }}</flux:text></li>
+            <li><p class="text-muted">{{ __('No changes yet.') }}</p></li>
         @endforelse
     </ul>
     @if ($changes->count() > $limit)
-        <flux:text size="sm">{{ __('Only the latest :count changes are shown.', ['count' => $limit]) }}</flux:text>
+        <p class="mt-3 text-sm text-muted">{{ __('Only the latest :count changes are shown.', ['count' => $limit]) }}</p>
     @endif
 </details>

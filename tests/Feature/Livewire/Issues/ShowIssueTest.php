@@ -6,6 +6,7 @@ use App\Actions\Epics\SetIssueMilestone;
 use App\Actions\Epics\UpdateRunOrderRow;
 use App\Actions\Issues\AddComment;
 use App\Actions\Issues\AddIssueNeed;
+use App\Actions\Issues\ChangeIssueStatus;
 use App\Actions\Runs\RecordRunOutcome;
 use App\Actions\Runs\StartRunEntry;
 use App\Enums\RunOutcome;
@@ -89,6 +90,7 @@ it('saves none of the details when one is refused', function () {
     $types = $issue->account->labels()->where('group', 'Type')->pluck('public_id')->all();
 
     Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->call('editFacts')
         ->set('status', 'done')
         ->set('labels', $types)
         ->call('saveFacts')
@@ -111,7 +113,7 @@ it('adds and removes a needed issue', function () {
     [, $issue] = Issue::factory()->count(2)->for($project)->create();
     $page = Livewire::actingAs($project->account->owner)->test(ShowIssue::class, ['identifier' => 'CB-2']);
 
-    $page->set('needs', 'cb-1')->call('addNeed')->assertHasNoErrors()->assertSet('needs', '');
+    $page->call('toggleNeedsEditing')->set('needs', 'cb-1')->call('addNeed')->assertHasNoErrors()->assertSet('needs', '');
     expect($issue->needs()->pluck('number')->all())->toBe([1]);
 
     $page->set('needs', 'CB-9')->call('addNeed')->assertSee('There is no such issue in this project.');
@@ -174,8 +176,8 @@ it('shows its epic, its place in the run order and its run entries', function ()
     ]);
 
     $this->actingAs($project->account->owner)->get('/issues/CB-2')
-        ->assertSee(['Local demo', '2 of 3 in the run order', 'A page', 'First half'])
-        ->assertSee(['Needs review', 'Which one?', 'abc1234', route('runs.show', $run)])
+        ->assertSeeInOrder(['Run order', '2 of 3 in', 'Local demo', 'A page', 'First half'])
+        ->assertSee(['Needs review', 'Which one?', 'abc1234', 'Noticed', route('runs.show', $run)])
         ->assertSee('<strong>odd</strong>', escape: false)
         ->assertDontSee('<script>bad()', escape: false);
 });
@@ -191,9 +193,50 @@ it('says which headings are missing when an issue is marked ready', function () 
     $issue = Issue::factory()->create(['description' => '## Context']);
 
     Livewire::actingAs($issue->account->owner)->test(ShowIssue::class, ['identifier' => $issue->identifier()])
+        ->call('editFacts')
         ->set('ready', true)
         ->call('saveFacts')
         ->assertSee('missing the headings “What should happen”, “Constraints”, “Done when”, “How to check”.');
 
     expect($issue->fresh()->is_ready)->toBeFalse();
+});
+
+it('shows the command only when a run could start it', function (StatusKind $status, bool $isReady, bool $needsAnother, bool $isShown) {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    Issue::factory()->for($project)->create();
+    $issue = Issue::factory()->for($project)->status($status)->create(['is_ready' => $isReady]);
+    $needsAnother && app(AddIssueNeed::class)->handle($issue, 'CB-1');
+
+    $page = $this->actingAs($project->account->owner)->get('/issues/CB-2');
+
+    $isShown ? $page->assertSee('/issue-run CB-2') : $page->assertDontSee('/issue-run');
+})->with([
+    'ready in Todo' => [StatusKind::Todo, true, false, true],
+    'not ready' => [StatusKind::Todo, false, false, false],
+    'waiting on another issue' => [StatusKind::Todo, true, true, false],
+    'in the backlog' => [StatusKind::Backlog, true, false, false],
+    'in progress' => [StatusKind::InProgress, true, false, false],
+    'done' => [StatusKind::Done, true, false, false],
+]);
+
+it('says what an issue still to come waits on', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
+    Issue::factory()->for($project)->create();
+    app(AddIssueNeed::class)->handle(Issue::factory()->for($project)->status(StatusKind::Todo)->ready()->create(), 'CB-1');
+
+    $this->actingAs($project->account->owner)->get('/issues/CB-2')->assertSee('Waiting on CB-1');
+    $this->get('/issues/CB-1')->assertSee('Not ready yet')->assertSeeInOrder(['Needed by', 'CB-2']);
+});
+
+it('shows its question only while it waits on an answer', function () {
+    $epic = Epic::factory()->for(Project::factory()->create(['prefix' => 'CB']))->withIssues(2)->create();
+    app(RecordRunOutcome::class)->handle(app(StartRunEntry::class)->handle(Run::factory()->for($epic)->create(), 'CB-1'), RunOutcome::NeedsReview, ['question' => 'Which color?']);
+    app(ChangeIssueStatus::class)->handle($epic->project->issues()->where('number', 2)->sole(), StatusKind::InReview);
+    $this->actingAs($epic->account->owner);
+
+    $this->get('/issues/CB-1')->assertSeeInOrder(['Waiting on your answer', 'Which color?', 'Answer', 'Runs']);
+    $this->get('/issues/CB-2')->assertSee('Check the work')->assertDontSee('Waiting on your answer');
+
+    app(ChangeIssueStatus::class)->handle($epic->project->issues()->where('number', 1)->sole(), StatusKind::Done);
+    $this->get('/issues/CB-1')->assertDontSee(['Waiting on your answer', 'Check the work']);
 });

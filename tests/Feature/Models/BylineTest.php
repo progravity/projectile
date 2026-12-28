@@ -93,7 +93,7 @@ it('is shown on pages and in tools', function () {
     bylineOfComment($this->integration);
 
     $this->actingAs($this->project->account->owner)->get('/issues/CB-1')
-        ->assertSeeInOrder(['CB-1 New', 'Written by My Claude (Fable 5.2)', 'Comments', 'My Claude (Fable 5.2)', 'History', 'My Claude (Fable 5.2)']);
+        ->assertSeeInOrder(['CB-1 New', 'Comments', 'My Claude (Fable 5.2)', 'History', 'My Claude (Fable 5.2)', 'Written by My Claude (Fable 5.2)']);
     $issue = readTool($this->integration, Tools\GetIssueTool::class, ['issue' => 'CB-1', 'with' => ['comments']]);
     expect($issue['author'])->toBe('My Claude · Fable 5.2')
         ->and($issue['comments'][0]['author'])->toBe('My Claude · Fable 5.2');

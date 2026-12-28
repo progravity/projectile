@@ -7,6 +7,10 @@ it('renders Markdown', function () {
         ->toContain('<h1>Title</h1>', '<li><strong>one</strong></li>', '<td>b</td>');
 });
 
+it('puts a table in a box of its own that scrolls', function () {
+    expect(Markdown::render("| a |\n|---|\n| b |")->toHtml())->toMatch('/<div[^>]* class="table-box"[^>]*><table>/');
+});
+
 it('shows raw HTML as text', function (string $html) {
     expect(Markdown::render($html)->toHtml())->not->toContain($html)->toContain('&lt;');
 })->with([

@@ -57,9 +57,7 @@ class EpicIssue extends Model
      */
     public function isWaiting(): bool
     {
-        return ! $this->issue->isFinished()
-            && $this->issue->status->kind !== StatusKind::Canceled
-            && $this->unfinishedNeeds()->isNotEmpty();
+        return $this->issue->isWaiting();
     }
 
     /**
@@ -82,19 +80,7 @@ class EpicIssue extends Model
      */
     public function waitsOn(): ?string
     {
-        if ($this->issue->isInProgress()) {
-            return $this->issue->setback();
-        }
-
-        if ($this->isWaiting()) {
-            return __('Waiting on :issues', ['issues' => $this->unfinishedNeeds()->map->identifier()->join(', ', __(' and '))]);
-        }
-
-        if ($this->canStart()) {
-            return null;
-        }
-
-        return __('Not ready yet');
+        return $this->issue->waitsOn();
     }
 
     /**
@@ -140,7 +126,7 @@ class EpicIssue extends Model
      */
     public function canStart(): bool
     {
-        return $this->obstacle() === null;
+        return $this->issue->canStart();
     }
 
     /**

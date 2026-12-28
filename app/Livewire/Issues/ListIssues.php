@@ -3,20 +3,35 @@
 namespace App\Livewire\Issues;
 
 use App\Actions\Issues\CreateIssue;
+use App\Enums\StatusKind;
 use App\Livewire\Concerns\ActsInProject;
+use App\Models\Account;
 use App\Models\Issue;
 use App\Models\Project;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use App\Models\Status;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
+/**
+ * A project's issues, grouped by status. Within one, newest first.
+ */
 class ListIssues extends Component
 {
     use ActsInProject;
-    use WithPagination;
+
+    /** The statuses, nearest to the user first. */
+    private const array ORDER = [
+        StatusKind::InReview, StatusKind::InProgress, StatusKind::Todo, StatusKind::Backlog, StatusKind::Done, StatusKind::Canceled,
+    ];
+
+    /** The statuses that are folded until they are opened. */
+    private const array FOLDED = [StatusKind::Done, StatusKind::Canceled];
+
+    /** How many issues a status shows at first. */
+    private const int SHOWN = 50;
 
     #[Url]
     public string $status = '';
@@ -31,6 +46,12 @@ class ListIssues extends Component
     #[Url]
     public string $ready = '';
 
+    /** @var array<array-key, mixed> The kinds of the folded statuses that are open. */
+    public array $opened = [];
+
+    /** @var array<array-key, mixed> The kinds of the statuses that show every issue. */
+    public array $whole = [];
+
     /** @var array<string, mixed> The description starts as the account's template. */
     public array $issueForm = ['title' => '', 'description' => ''];
 
@@ -39,11 +60,22 @@ class ListIssues extends Component
         $this->issueForm['description'] = $this->account()->issue_template ?? '';
     }
 
-    public function updated(string $property): void
+    /**
+     * Open or fold a status.
+     */
+    public function toggle(string $kind): void
     {
-        if (in_array($property, ['status', 'label', 'domain', 'ready'], true)) {
-            $this->resetPage();
-        }
+        $this->opened = in_array($kind, $this->opened, true)
+            ? array_values(array_diff($this->opened, [$kind]))
+            : [...$this->opened, $kind];
+    }
+
+    /**
+     * Show every issue of a status.
+     */
+    public function showAll(string $kind): void
+    {
+        $this->whole[] = $kind;
     }
 
     public function createIssue(CreateIssue $createIssue): void
@@ -67,27 +99,62 @@ class ListIssues extends Component
             'domains' => $project->domains,
             'statuses' => $account->statuses,
             'labels' => $account->labels,
-            'issues' => $this->issues($project),
+            'groups' => $this->groups($account, $project),
         ])->title(__('Issues in :project', ['project' => $project->name]))
             ->layoutData(['project' => $project, 'section' => 'issues']);
     }
 
     /**
-     * @return LengthAwarePaginator<int, Issue>
+     * Each status that has issues to show: how many, whether it can be folded,
+     * and the issues, or null while it is folded.
+     *
+     * @return list<array{status: Status, count: int, folds: bool, issues: Collection<int, Issue>|null}>
      */
-    private function issues(Project $project): LengthAwarePaginator
+    private function groups(Account $account, Project $project): array
     {
-        return $project->issues()
-            ->select(['id', 'project_id', 'number', 'title', 'status_id', 'domain_id', 'is_ready'])
-            ->with(['project:id,prefix', 'status', 'domain', 'labels'])
-            ->when($this->status !== '', fn (Builder $issues) => $issues
-                ->whereHas('status', fn (Builder $status) => $status->where('kind', $this->status)))
-            ->when($this->label !== '', fn (Builder $issues) => $issues
-                ->whereHas('labels', fn (Builder $label) => $label->where('public_id', $this->label)))
-            ->when($this->domain !== '', fn (Builder $issues) => $issues
-                ->whereHas('domain', fn (Builder $domain) => $domain->where('public_id', $this->domain)))
-            ->when($this->ready !== '', fn (Builder $issues) => $issues->where('is_ready', $this->ready === 'yes'))
-            ->orderByDesc('number')
-            ->paginate(50);
+        $counts = $this->issues($project)->toBase()->selectRaw('status_id, count(*) as issues')
+            ->groupBy('status_id')->pluck('issues', 'status_id');
+        $groups = [];
+
+        foreach (self::ORDER as $kind) {
+            $status = $account->statuses->firstOrFail('kind', $kind);
+            $count = $counts[$status->id] ?? 0;
+
+            if (! is_numeric($count) || (int) $count === 0) {
+                continue;
+            }
+
+            // Asking for one status is asking to see it.
+            $folds = in_array($kind, self::FOLDED, true) && $this->status !== $kind->value;
+            $isOpen = ! $folds || in_array($kind->value, $this->opened, true);
+
+            $groups[] = [
+                'status' => $status,
+                'count' => (int) $count,
+                'folds' => $folds,
+                'issues' => $isOpen ? $this->issues($project)->whereBelongsTo($status)
+                    ->select(['id', 'project_id', 'number', 'title', 'status_id', 'domain_id', 'is_ready'])
+                    ->with(['project:id,prefix', 'status', 'domain', 'labels'])
+                    ->orderByDesc('number')
+                    ->when(! in_array($kind->value, $this->whole, true), fn (Builder $issues) => $issues->limit(self::SHOWN))
+                    ->get() : null,
+            ];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * The project's issues that pass the filters.
+     *
+     * @return Builder<Issue>
+     */
+    private function issues(Project $project): Builder
+    {
+        return Issue::query()->whereBelongsTo($project)
+            ->when($this->status !== '', fn (Builder $issues) => $issues->whereRelation('status', 'kind', $this->status))
+            ->when($this->label !== '', fn (Builder $issues) => $issues->whereRelation('labels', 'public_id', $this->label))
+            ->when($this->domain !== '', fn (Builder $issues) => $issues->whereRelation('domain', 'public_id', $this->domain))
+            ->when($this->ready !== '', fn (Builder $issues) => $issues->where('is_ready', $this->ready === 'yes'));
     }
 }

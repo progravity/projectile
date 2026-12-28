@@ -27,6 +27,10 @@ class ShowIssue extends Component
 
     public bool $editing = false;
 
+    public bool $editingFacts = false;
+
+    public bool $editingNeeds = false;
+
     /** @var array<string, mixed> */
     public array $issueForm = ['title' => '', 'description' => '', 'agent_notes' => ''];
 
@@ -74,6 +78,18 @@ class ShowIssue extends Component
         $this->editing = false;
     }
 
+    public function editFacts(): void
+    {
+        $this->fillFacts($this->issue());
+        $this->editingFacts = true;
+    }
+
+    public function cancelFacts(): void
+    {
+        $this->resetErrorBag();
+        $this->editingFacts = false;
+    }
+
     public function saveFacts(
         ChangeIssueStatus $changeStatus,
         SetIssueDomain $setDomain,
@@ -95,8 +111,14 @@ class ShowIssue extends Component
             });
         });
 
-        $this->fillFacts($issue);
-        $this->dispatch('facts-saved');
+        $this->editingFacts = false;
+    }
+
+    public function toggleNeedsEditing(): void
+    {
+        $this->resetErrorBag();
+        $this->reset('needs');
+        $this->editingNeeds = ! $this->editingNeeds;
     }
 
     public function addNeed(AddIssueNeed $addNeed): void
@@ -125,12 +147,14 @@ class ShowIssue extends Component
     {
         $account = $this->account();
         $issue = $this->issue()->load([
-            'author', 'status', 'domain', 'labels', 'needs.project', 'needs.status', 'comments.author',
+            'author', 'status', 'domain', 'labels', 'latestRunEntry', 'comments.author',
+            'needs.project', 'needs.status', 'needs.latestRunEntry:id,issue_id,checks_passed', 'neededBy.project', 'neededBy.status',
             'epicIssue.epic', 'epicIssue.milestone', 'runEntries.run.author', 'madeFromFollowUp',
         ]);
 
         return view('livewire.issues.show-issue', [
             'account' => $account,
+            'mayChange' => $this->user()->can('contribute', $account),
             'issue' => $issue,
             'runOrderCount' => $issue->epicIssue?->epic->runOrder()->count(),
             'statuses' => $account->statuses,

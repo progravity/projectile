@@ -61,15 +61,28 @@ it('filters to issues that are not ready', function () {
         ->assertDontSee('Prepared');
 });
 
-it('returns to the first page of issues when a filter changes', function () {
+it('groups issues by status, with Done and Canceled folded until they are opened', function () {
     $project = Project::factory()->create();
+    foreach (StatusKind::cases() as $status) {
+        Issue::factory()->for($project)->status($status)->create(['title' => "An issue called {$status->value}"]);
+    }
+
+    Livewire::actingAs($project->account->owner)->test(ListIssues::class, ['prefix' => $project->prefix])
+        ->assertSeeInOrder(['called in_review', 'called in_progress', 'called todo', 'called backlog'])
+        ->assertDontSee(['called done', 'called canceled'])
+        ->call('toggle', 'done')->assertSee('called done')->assertDontSee('called canceled')
+        ->call('toggle', 'done')->assertDontSee('called done')
+        ->set('status', 'canceled')->assertSee('called canceled');
+});
+
+it('shows the first 50 issues of a status, then all of them', function () {
+    $project = Project::factory()->create(['prefix' => 'CB']);
     Issue::factory()->count(51)->for($project)->create();
 
-    Livewire::actingAs($project->account->owner)
-        ->test(ListIssues::class, ['prefix' => $project->prefix])
-        ->call('gotoPage', 2)
-        ->set('status', 'backlog')
-        ->assertSee("{$project->prefix}-51");
+    Livewire::actingAs($project->account->owner)->test(ListIssues::class, ['prefix' => 'CB'])
+        ->assertSee(['CB-51', 'Show all 51'])->assertDontSeeHtml('/issues/CB-1"')
+        ->call('showAll', 'backlog')
+        ->assertSeeHtml('/issues/CB-1"')->assertDontSee('Show all 51');
 });
 
 it('creates an issue and opens it', function () {

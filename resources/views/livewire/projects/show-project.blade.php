@@ -13,7 +13,7 @@
             @elseif ($inProgress->count() > 1)
                 <p class="mt-1.5 text-muted">{{ __(':count epics are in progress.', ['count' => $inProgress->count()]) }}</p>
             @elseif ($project->description)
-                <x-markdown :text="$project->description" class="mt-1.5 text-muted" />
+                <x-markdown :text="$project->description" class="mt-1.5" />
             @endif
         </div>
         @can('contribute', $account)

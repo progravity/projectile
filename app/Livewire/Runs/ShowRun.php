@@ -30,8 +30,11 @@ class ShowRun extends Component
             'project', 'epic', 'issue.project', 'author', 'entries.issue:id,project_id,number,title', 'entries.issue.project:id,prefix',
         ]);
 
-        return view('livewire.runs.show-run', ['run' => $run])
-            ->title(__('Run on :subject', ['subject' => $run->epic->name ?? $run->issue?->identifier()]))
+        $title = __('Run on :subject, :date', [
+            'subject' => $run->epic->name ?? $run->issue?->identifier(), 'date' => $run->started_at->format('M j, Y'),
+        ]);
+
+        return view('livewire.runs.show-run', ['run' => $run, 'title' => $title])->title($title)
             ->layoutData(['project' => $run->project, 'section' => 'runs']);
     }
 

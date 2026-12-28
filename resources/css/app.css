@@ -4,7 +4,6 @@
 
 @source '../views';
 @source '../../app';
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -271,39 +270,47 @@ select[data-flux-control],
     pointer-events: none;
 }
 
-/* Rendered Markdown. Tailwind's reset removes the browser's own styles, so
-   the elements Markdown produces get plain ones back here. */
+/* Rendered Markdown, which looks the same wherever it appears. Tailwind's
+   reset removes the browser's own styles, so the elements Markdown produces
+   get theirs here. */
 .markdown {
-    @apply space-y-3 leading-relaxed break-words;
+    @apply space-y-3.5 text-base leading-[1.65] break-words;
 
-    h1, h2, h3, h4, h5, h6 { @apply mt-6 font-bold; }
-    h1 { @apply text-xl; }
-    h2 { @apply text-xl; }
-    h3 { @apply text-lg; }
+    h1, h2, h3, h4, h5, h6 { @apply mt-7 mb-2 leading-snug font-bold; }
+    h1 { @apply text-[1.375rem]; }
+    h2 { @apply text-[1.25rem]; }
+    > :first-child { @apply mt-0; }
     ul { @apply list-disc ps-6; }
     ol { @apply list-decimal ps-6; }
+    li + li, li > :is(ul, ol) { @apply mt-1.5; }
+    li:has(> input[type='checkbox'], > p > input[type='checkbox']) { @apply -ms-6 list-none; }
     a { @apply link; }
-    code { @apply rounded bg-code px-1 font-mono text-[0.9em]; }
-    pre { @apply overflow-x-auto rounded-lg border border-line bg-code px-4 py-3 text-sm; }
+    code { @apply rounded bg-code px-1 py-0.5 font-mono text-[0.9em]; }
+    pre { @apply overflow-x-auto rounded-lg border border-line bg-code px-4 py-3 leading-normal; }
     pre code { @apply bg-transparent p-0 text-sm; }
-    blockquote { @apply border-s-2 border-field ps-4; }
-    table { @apply block overflow-x-auto text-sm; }
-    th, td { @apply border border-line px-3 py-1.5 text-start; }
+    blockquote { @apply space-y-3.5 border-s-2 border-field ps-4 text-ink2; }
+    hr { @apply my-7 border-line; }
+    img { @apply rounded-lg; }
+    .table-box { @apply overflow-x-auto rounded-lg border border-line; }
+    table { @apply w-full text-sm; }
+    th { @apply bg-code font-semibold; }
+    th, td { @apply min-w-28 px-3.5 py-2 text-start align-top; }
+    tr + tr, tbody tr { @apply border-t border-line; }
 }
 
 /* Names and values in the right sidebar. */
 .facts {
     dt { @apply font-semibold; }
-    dd { @apply mb-3 break-words text-muted; }
-}
-
-[data-flux-badge] {
-    background-color: var(--track);
-    color: var(--ink);
+    dd { @apply mb-3 break-words text-muted last:mb-0; }
 }
 
 [data-flux-description] {
     color: var(--muted);
+}
+
+[data-flux-switch]:not([data-checked]) {
+    border-color: transparent;
+    background-color: var(--field);
 }
 
 [data-flux-checkbox-indicator],

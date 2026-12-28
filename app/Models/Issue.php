@@ -176,6 +176,43 @@ class Issue extends Model
     }
 
     /**
+     * Whether a run could start it now.
+     */
+    public function canStart(): bool
+    {
+        return $this->status->kind === StatusKind::Todo && $this->obstacle() === null;
+    }
+
+    /**
+     * Whether it is held up by an issue it needs. One that is finished or
+     * canceled has nothing left to wait for.
+     */
+    public function isWaiting(): bool
+    {
+        return ! $this->isFinished() && ! $this->isCanceled() && $this->unfinishedNeeds()->isNotEmpty();
+    }
+
+    /**
+     * What holds it up, in a few words, or null if nothing does.
+     */
+    public function waitsOn(): ?string
+    {
+        if ($this->isInProgress()) {
+            return $this->setback();
+        }
+
+        if ($this->isWaiting()) {
+            return __('Waiting on :issues', ['issues' => $this->unfinishedNeeds()->map->identifier()->join(', ', __(' and '))]);
+        }
+
+        if ($this->canStart()) {
+            return null;
+        }
+
+        return __('Not ready yet');
+    }
+
+    /**
      * Limit the query to the issue with this identifier or public ID. The query
      * must already be limited to an account, since prefixes repeat across accounts.
      *
@@ -297,6 +334,17 @@ class Issue extends Model
     public function needs(): BelongsToMany
     {
         return $this->belongsToMany(Issue::class, 'issue_need', 'issue_id', 'needed_issue_id')
+            ->using(AccountLink::class)->orderBy('number');
+    }
+
+    /**
+     * The issues that need this one finished first.
+     *
+     * @return BelongsToMany<Issue, $this, AccountLink>
+     */
+    public function neededBy(): BelongsToMany
+    {
+        return $this->belongsToMany(Issue::class, 'issue_need', 'needed_issue_id', 'issue_id')
             ->using(AccountLink::class)->orderBy('number');
     }
 

@@ -61,7 +61,7 @@ it('features a document on its project\'s home page, and stops', function () {
     $document = Document::factory()->for($project->account)->for($project)->create();
     $page = Livewire::actingAs($project->account->owner)->test(ShowDocument::class, ['documentId' => $document->public_id]);
 
-    $page->call('feature', true)->assertSee('Stop featuring');
+    $page->call('feature', true)->assertSeeHtml('wire:click="feature(false)"');
     expect($document->fresh()->is_featured)->toBeTrue();
 
     $page->call('feature', false);

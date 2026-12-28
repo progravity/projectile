@@ -115,11 +115,12 @@ it('shows each project\'s first step that is not done, and how much is waiting',
     $project = Project::factory()->create(['name' => 'Alpha']);
     Project::factory()->for($project->account)->create(['name' => 'Beta']);
     app(WritePickUp::class)->handle($project, $project->account->owner, ['steps' => [
-        ['text' => 'Pull the changes', 'is_done' => true], ['text' => 'Try a booking'], ['text' => 'Go on'],
+        ['text' => 'Pull the changes', 'is_done' => true], ['text' => 'Try a booking', 'command' => '/epic-run booking'], ['text' => 'Go on', 'command' => '/epic-run after'],
     ]]);
     FollowUp::factory()->count(2)->for($project)->create();
 
     $this->actingAs($project->account->owner)->get(route('home'))
         ->assertSeeInOrder(['Alpha', 'Next: Try a booking', '2 waiting on you', 'Beta', 'No next step.', 'Nothing waiting'])
-        ->assertDontSee(['Pull the changes', 'Go on']);
+        ->assertSee('data-copy="/epic-run booking"', escape: false)
+        ->assertDontSee(['Pull the changes', 'Go on', '/epic-run after']);
 });

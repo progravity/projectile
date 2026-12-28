@@ -1,47 +1,34 @@
+@php
+    $project = $run->project;
+    $author = $run->author instanceof App\Contracts\Author ? $run->author->authorName() : __('Unknown');
+@endphp
+
 <x-page>
-    <x-trail :links="[$run->project->name => route('projects.show', $run->project->prefix), __('Runs') => route('projects.runs', $run->project->prefix)]" />
+    <x-trail :links="[$project->name => route('projects.show', $project->prefix), __('Runs') => route('projects.runs', $project->prefix)]" />
 
-    <section class="space-y-4">
-        <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-title break-words">
-                {{ __('Run on') }}
-                @if ($run->epic)
-                    <flux:link :href="route('epics.show', $run->epic)" wire:navigate>{{ $run->epic->name }}</flux:link>
-                @elseif ($run->issue)
-                    <flux:link :href="route('issues.show', $run->issue->identifier())" wire:navigate>{{ $run->issue->identifier() }} {{ $run->issue->title }}</flux:link>
-                @endif
-            </h1>
-            <span @class(['font-semibold', 'text-warn' => $run->result === App\Enums\RunResult::Stopped, 'text-muted' => $run->result !== App\Enums\RunResult::Stopped])>{{ $run->result->label() }}</span>
-        </div>
+    <h1 class="text-title break-words">{{ $title }}</h1>
+    <p class="mt-2 text-ink2">{{ App\Support\RunSentence::for($run) }}</p>
 
-        <x-byline :of="$run" :at="$run->started_at" :verb="__('Run by')" />
-    </section>
-
-    <section class="mt-12 space-y-3">
-        <h2 class="text-section">{{ __('Summary') }}</h2>
-        @if ($run->summary)
-            <x-markdown :text="$run->summary" />
+    <section aria-labelledby="issues" class="mt-10">
+        <h2 id="issues" class="text-section">{{ __('Issues') }}</h2>
+        @if ($run->entries->isEmpty())
+            <p class="mt-4 text-muted">{{ __('It has not started on an issue.') }}</p>
         @else
-            <flux:text>{{ __('No summary yet.') }}</flux:text>
+            <ul class="mt-4">
+                @foreach ($run->entries as $entry)
+                    <x-run-entry wire:key="entry-{{ $entry->issue->identifier() }}" :$entry :issue="$entry->issue">{{ $entry->issue->title }}</x-run-entry>
+                @endforeach
+            </ul>
         @endif
     </section>
 
-    <section class="mt-12 space-y-6">
-        <h2 class="text-section">{{ __('Issues worked') }}</h2>
-
-        @forelse ($run->entries as $entry)
-            <article wire:key="entry-{{ $entry->issue->identifier() }}" class="space-y-3 border-s-2 border-field ps-4">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="font-bold">
-                        <flux:link :href="route('issues.show', $entry->issue->identifier())" wire:navigate>{{ $entry->issue->identifier() }} {{ $entry->issue->title }}</flux:link>
-                    </h3>
-                    <x-run-outcome :$entry />
-                </div>
-                <x-run-entry :$entry />
-            </article>
-        @empty
-            <flux:text>{{ __('None yet.') }}</flux:text>
-        @endforelse
+    <section aria-labelledby="summary" class="mt-12">
+        <h2 id="summary" class="text-section">{{ __('Summary') }}</h2>
+        @if ($run->summary)
+            <x-markdown :text="$run->summary" class="mt-3" />
+        @else
+            <p class="mt-4 text-muted">{{ __('No summary yet.') }}</p>
+        @endif
     </section>
 
     <x-history :of="$run" class="mt-12" />
@@ -49,21 +36,38 @@
     <x-slot:details>
         <x-details.section :title="__('Facts')" icon="facts">
             <dl class="facts">
-                <dt class="font-medium">{{ __('Author') }}</dt>
-                <dd>{{ $run->author instanceof App\Contracts\Author ? $run->author->authorName() : __('Unknown') }}</dd>
-                <dt class="font-medium">{{ __('Model') }}</dt>
+                <dt>{{ __('Worked on') }}</dt>
+                <dd>
+                    @if ($run->epic)
+                        <a href="{{ route('epics.show', $run->epic) }}" wire:navigate class="link">{{ $run->epic->name }}</a>
+                    @elseif ($run->issue)
+                        <x-issue-link :issue="$run->issue" />
+                    @endif
+                </dd>
+                <dt>{{ __('Result') }}</dt>
+                <dd>{{ $run->result->label() }}</dd>
+                <dt>{{ $run->author instanceof App\Models\Integration ? __('Integration') : __('Run by') }}</dt>
+                <dd>{{ $author }}</dd>
+                <dt>{{ __('Model') }}</dt>
                 <dd>{{ $run->model }}</dd>
-                <dt class="font-medium">{{ __('Effort') }}</dt>
+                <dt>{{ __('Effort') }}</dt>
                 <dd>{{ $run->effort ?? __('Not recorded') }}</dd>
-                <dt class="font-medium">{{ __('Started') }}</dt>
-                <dd>{{ $run->started_at->toDayDateTimeString() }} UTC</dd>
-                <dt class="font-medium">{{ __('Ended') }}</dt>
-                <dd>{{ $run->ended_at ? $run->ended_at->toDayDateTimeString().' UTC' : __('Not yet') }}</dd>
-                <dt class="font-medium">{{ __('Starting commit') }}</dt>
-                <dd class="font-mono break-all">{{ $run->starting_commit ?? __('Not recorded') }}</dd>
-                <dt class="font-medium">{{ __('Time cap') }}</dt>
+            </dl>
+        </x-details.section>
+
+        <x-details.section :title="__('Times')" icon="times">
+            <dl class="facts">
+                <dt>{{ __('Started') }}</dt>
+                <dd><x-date :at="$run->started_at" time /></dd>
+                <dt>{{ __('Ended') }}</dt>
+                <dd>@if ($run->ended_at)<x-date :at="$run->ended_at" time />@else{{ __('Not yet') }}@endif</dd>
+                <dt>{{ __('Time cap') }}</dt>
                 <dd>{{ $run->time_cap_hours ? trans_choice(':count hour|:count hours', $run->time_cap_hours) : __('None') }}</dd>
             </dl>
+        </x-details.section>
+
+        <x-details.section :title="__('Starting commit')" icon="commit">
+            <p class="text-muted wrap-anywhere">{{ $run->starting_commit ?? __('Not recorded') }}</p>
         </x-details.section>
     </x-slot:details>
 </x-page>

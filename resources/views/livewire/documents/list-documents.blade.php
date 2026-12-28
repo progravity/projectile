@@ -1,5 +1,8 @@
 <x-page>
-    <x-trail :links="[$project->name => route('projects.show', $project->prefix)]" />
-    <h1 class="text-title">{{ __('Documents') }}</h1>
-    <x-document-list :$documents :$account class="mt-6" />
+    <x-list-header :$project :title="__('Documents')" :add="Gate::allows('contribute', $account) ? __('New document') : null" to="new-document" />
+    <x-document-list :$documents class="mt-6" />
+
+    @can('contribute', $account)
+        <x-new-document-form class="mt-13 scroll-mt-16 border-t border-line pt-10" />
+    @endcan
 </x-page>

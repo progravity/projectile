@@ -57,7 +57,7 @@ class ShowDocument extends Component
         $document = $this->document()->load(['project', 'author']);
 
         return view('livewire.documents.show-document', [
-            'account' => $this->account(),
+            'mayChange' => $this->user()->can('contribute', $this->account()),
             'document' => $document,
         ])->title($document->title)->layoutData(['project' => $document->project, 'section' => 'documents']);
     }

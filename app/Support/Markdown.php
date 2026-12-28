@@ -22,6 +22,10 @@ class Markdown
             'html_input' => 'escape',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 50,
+            // A wide table scrolls in a box of its own, by keyboard too.
+            'table' => ['wrap' => ['enabled' => true, 'tag' => 'div', 'attributes' => [
+                'class' => 'table-box', 'tabindex' => '0', 'role' => 'region', 'aria-label' => __('Table'),
+            ]]],
         ]));
     }
 

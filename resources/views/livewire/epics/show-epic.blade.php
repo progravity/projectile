@@ -193,18 +193,7 @@
                                 <x-path.step wire:key="step-{{ $row->issue->identifier() }}" :$state :number="$row->position" :label="match (true) { $order->isNext($row) => __('Next'), $row->issue->isInProgress() => __('Now'), default => null }" :issue="$row->issue" :last="$loop->last" :$solid dense>
                                     <x-slot:title>{{ $row->issue->title }}@if ($state === 'canceled')<x-over :issue="$row->issue" />@elseif ($row->isUnready()) <span class="text-sm font-normal text-muted">&middot; {{ __('Not ready yet') }}</span>@endif</x-slot:title>
                                     @if ($state === 'waiting')
-                                        <div class="mt-2.5 rounded-lg border border-line bg-code px-[18px] py-3.5">
-                                            @if ($row->issue->question())
-                                                <p class="text-sm font-bold text-warn">{{ __('Waiting on your answer') }}</p>
-                                                <p class="mt-0.5 break-words whitespace-pre-line">{{ $row->issue->question() }}</p>
-                                                @if ($mayChange)
-                                                    <a href="{{ route('issues.show', $row->issue->identifier()) }}#comments" wire:navigate class="link -mb-2 flex min-h-11 w-fit items-center" aria-label="{{ __('Answer :issue', ['issue' => $row->issue->identifier()]) }}">{{ __('Answer') }}</a>
-                                                @endif
-                                            @else
-                                                <p class="text-sm font-bold text-warn">{{ __('Waiting on you') }}</p>
-                                                <p class="mt-0.5">{{ __('Check the work') }}</p>
-                                            @endif
-                                        </div>
+                                        <x-waiting-callout :issue="$row->issue" :answer="$mayChange ? route('issues.show', $row->issue->identifier()).'#comments' : null" class="mt-2.5" />
                                     @endif
                                     @if ($row->issue->setback())
                                         <p class="text-sm break-words whitespace-pre-line text-warn">{{ $row->issue->setback() }}</p>
