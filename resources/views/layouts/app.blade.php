@@ -7,7 +7,7 @@
     };
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-color="{{ $user->theme_color->value }}" data-mode="{{ $user->theme_mode->value }}" @class(['dark' => $user->theme_mode === App\Enums\ThemeMode::Dark])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-color="{{ $user->theme_color->value }}" data-mode="{{ $user->theme_mode->value }}" @isset($project) data-project="{{ $project->prefix }}" @endisset @class(['dark' => $user->theme_mode === App\Enums\ThemeMode::Dark])>
     <head>
         @include('partials.head')
     </head>

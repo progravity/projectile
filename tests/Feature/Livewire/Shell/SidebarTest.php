@@ -45,3 +45,14 @@ it('shows the open follow-ups, and counts them again after a change', function (
 
     $sidebar->dispatch('account-changed')->assertViewHas('openFollowUps', 1);
 });
+
+it('has a button to minimize the current project, and no other', function () {
+    $project = Project::factory()->create(['name' => 'Zebra', 'prefix' => 'ZB']);
+    Project::factory()->for($project->account)->create(['name' => 'Apple', 'prefix' => 'AP']);
+    $this->actingAs($project->account->owner);
+
+    $this->get('/projects/ZB/issues')
+        ->assertSee(['data-project="ZB"', 'data-fold="ZB"', 'aria-label="Minimize Zebra"', 'data-open-project="AP"'], escape: false)
+        ->assertDontSee(['data-fold="AP"', 'data-open-project="ZB"'], escape: false);
+    $this->get('/')->assertDontSee(['data-project=', 'data-fold='], escape: false);
+});

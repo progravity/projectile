@@ -16,14 +16,24 @@
             @foreach ($projects as $project)
                 @php($isOpen = $project->is($current))
                 <li wire:key="project-{{ $project->prefix }}">
-                    <a href="{{ route('projects.show', $project->prefix) }}" wire:navigate class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink hover:bg-track">
-                        <x-icon :name="$isOpen ? 'chevron-down' : 'chevron-right'" :size="16" class="text-muted" />
-                        <span @class(['min-w-0 truncate', 'font-bold' => $isOpen, 'font-medium' => ! $isOpen])>{{ $project->name }}</span>
-                        <span class="ms-auto text-xs text-muted tabular-nums">{{ $project->prefix }}</span>
-                    </a>
+                    <div @class(['flex rounded-lg text-sm text-ink hover:bg-track', 'in-data-folded:bg-card' => $isOpen])>
+                        @if ($isOpen)
+                            {{-- app.js keeps its state and name, which a refresh must not undo. --}}
+                            <button type="button" wire:ignore.self data-fold="{{ $project->prefix }}" data-label-open="{{ __('Open :project', ['project' => $project->name]) }}" data-label-minimize="{{ __('Minimize :project', ['project' => $project->name]) }}" aria-label="{{ __('Minimize :project', ['project' => $project->name]) }}" aria-expanded="true" aria-controls="project-pages" class="flex min-h-10 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:text-ink">
+                                <x-icon name="chevron-down" :size="16" class="in-data-folded:-rotate-90" />
+                            </button>
+                        @endif
+                        <a href="{{ route('projects.show', $project->prefix) }}" wire:navigate @if (! $isOpen) data-open-project="{{ $project->prefix }}" @endif @class(['flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg pe-2.5', 'ps-2.5' => ! $isOpen])>
+                            @if (! $isOpen)
+                                <x-icon name="chevron-right" :size="16" class="text-muted" />
+                            @endif
+                            <span @class(['min-w-0 truncate', 'font-bold' => $isOpen, 'font-medium' => ! $isOpen])>{{ $project->name }}</span>
+                            <span class="ms-auto text-xs text-muted tabular-nums">{{ $project->prefix }}</span>
+                        </a>
+                    </div>
 
                     @if ($isOpen)
-                        <ul class="ms-[17px] mt-0.5 mb-1.5 flex flex-col gap-px border-s border-field ps-2">
+                        <ul id="project-pages" class="in-data-folded:hidden ms-[17px] mt-0.5 mb-1.5 flex flex-col gap-px border-s border-field ps-2">
                             @foreach ($pages as $page => [$label, $address])
                                 <li wire:key="page-{{ $page }}">
                                     <x-sidebar-row :icon="$page" :$label :href="$address" :current="$section === $page && $epicId === ''" wire:navigate>
@@ -89,7 +99,7 @@
                 <input type="text" x-model="find" autofocus autocomplete="off" aria-label="{{ __('Find a project') }}" placeholder="{{ __('Find a project') }}" class="min-w-0 flex-1 bg-transparent text-ink outline-none" />
             </label>
             @foreach ($projects as $project)
-                <a wire:key="switch-{{ $project->prefix }}" href="{{ route('projects.show', $project->prefix) }}" wire:navigate data-name="{{ Str::lower("{$project->name} {$project->prefix}") }}" x-show="$el.dataset.name.includes(find.trim().toLowerCase())" @if ($project->is($current)) aria-current="true" @endif class="flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 font-medium text-ink hover:bg-track">
+                <a wire:key="switch-{{ $project->prefix }}" href="{{ route('projects.show', $project->prefix) }}" wire:navigate data-name="{{ Str::lower("{$project->name} {$project->prefix}") }}" x-show="$el.dataset.name.includes(find.trim().toLowerCase())" @if ($project->is($current)) aria-current="true" @else data-open-project="{{ $project->prefix }}" @endif class="flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 font-medium text-ink hover:bg-track">
                     <span class="w-14 shrink-0 text-xs font-semibold text-muted tabular-nums">{{ $project->prefix }}</span>
                     <span class="min-w-0 truncate">{{ $project->name }}</span>
                     @if ($project->is($current))

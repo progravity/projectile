@@ -1,4 +1,5 @@
-{{-- Puts the theme and the state of both sidebars on <html> before anything is
+{{-- Puts the theme, the state of both sidebars and whether the current
+     project is folded on <html> before anything is
      painted. The server cannot know the device's mode or what this browser
      remembers. It must be the same on every page, so that it runs only once. --}}
 <script>
@@ -11,13 +12,17 @@
         // Below 1280px the right sidebar starts minimized, whatever it is above that.
         const key = (side) => `projectile.${side}${side === 'right' && narrow.matches ? '.narrow' : ''}`;
 
-        const remembered = (side) => {
+        const foldKey = (project) => `projectile.folded.${project}`;
+
+        const read = (name) => {
             try {
-                return localStorage.getItem(key(side));
+                return localStorage.getItem(name);
             } catch {
                 return null;
             }
         };
+
+        const remembered = (side) => read(key(side));
 
         window.shell = {
             narrow,
@@ -26,6 +31,7 @@
                 Object.assign(root.dataset, chosen);
                 root.dataset.left = remembered('left') ?? 'open';
                 root.dataset.right = remembered('right') ?? (narrow.matches ? 'minimized' : 'open');
+                root.toggleAttribute('data-folded', read(foldKey(root.dataset.project)) !== null);
                 root.classList.toggle('dark', root.dataset.mode === 'dark' || (root.dataset.mode === 'system' && darkDevice.matches));
             },
 
@@ -41,6 +47,19 @@
                     localStorage.setItem(key(side), state);
                 } catch {
                     // Without storage the choice lasts until the next page.
+                }
+            },
+
+            // Folds the pages of a project in the left sidebar, or opens them.
+            setFolded(project, isFolded) {
+                if (project === root.dataset.project) {
+                    root.toggleAttribute('data-folded', isFolded);
+                }
+
+                try {
+                    isFolded ? localStorage.setItem(foldKey(project), '') : localStorage.removeItem(foldKey(project));
+                } catch {
+                    // The same goes for this.
                 }
             },
         };

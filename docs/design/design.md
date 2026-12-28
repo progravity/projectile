@@ -145,6 +145,8 @@ Then "Projects" with an add button, and the projects in alphabetical order, each
 - Home, Issues, Epics, Runs, Follow-ups, Documents. Follow-ups shows its open count. No other row has a count.
 - Under Epics, the epics in progress and then the planned ones, five at most, then "N more" linking to all epics.
 
+The arrow beside the current project minimizes it to its own row, and opens it again. Each project's state is remembered in the browser, like a sidebar's, and applies before the page is painted. While it is minimized, its row has the `card` background. The project's name still links to its home. The arrow has no tooltip, which would cover the name.
+
 Selecting another project goes to its home, which opens it. The row for the current page has the `card` background and heavier text.
 
 At the bottom: Appearance (showing the current color), Integrations, Settings, and a row with the user's name that opens the account menu with profile and sign out.

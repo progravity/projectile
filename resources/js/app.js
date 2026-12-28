@@ -17,6 +17,13 @@ function describeToggles() {
         toggle.setAttribute('aria-label', isDrawer ? toggle.dataset.labelClose : isOpen ? toggle.dataset.labelMinimize : toggle.dataset.labelOpen);
     });
 
+    document.querySelectorAll('[data-fold]').forEach((button) => {
+        const isOpen = !('folded' in root.dataset);
+
+        button.setAttribute('aria-expanded', isOpen);
+        button.setAttribute('aria-label', isOpen ? button.dataset.labelMinimize : button.dataset.labelOpen);
+    });
+
     document.querySelectorAll('[data-open-drawer]').forEach((button) => button.setAttribute('aria-expanded', 'drawer' in root.dataset));
 }
 
@@ -41,6 +48,8 @@ function setDrawer(isOpen) {
 document.addEventListener('click', (event) => {
     const toggle = event.target.closest('[data-toggle]');
     const section = event.target.closest('[data-open-details]');
+    const fold = event.target.closest('[data-fold]');
+    const project = event.target.closest('[data-open-project]');
 
     if (toggle) {
         const side = toggle.dataset.toggle;
@@ -52,6 +61,12 @@ document.addEventListener('click', (event) => {
             hideTip();
             showTip(toggle);
         }
+    } else if (fold) {
+        shell.setFolded(fold.dataset.fold, !('folded' in root.dataset));
+        describeToggles();
+    } else if (project) {
+        // Going to another project opens it, even if it was folded before.
+        shell.setFolded(project.dataset.openProject, false);
     } else if (section) {
         hideTip();
         setSidebar('right', 'open');
