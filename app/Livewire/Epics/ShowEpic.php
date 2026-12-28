@@ -17,12 +17,16 @@ use App\Actions\Epics\UpdateRunOrderRow;
 use App\Enums\EpicStatus;
 use App\Livewire\Concerns\ActsInAccount;
 use App\Models\Epic;
+use App\Models\EpicIssue;
 use App\Models\Milestone;
+use App\Support\RunOrder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class ShowEpic extends Component
@@ -30,14 +34,30 @@ class ShowEpic extends Component
     use ActsInAccount;
 
     private const array EPIC_FIELDS = [
-        'name', 'summary', 'outcome', 'done_means', 'not_included', 'after_run',
-        'repository', 'branch', 'commit_message_form', 'time_cap_hours',
+        'name', 'summary', 'repository', 'branch', 'commit_message_form', 'time_cap_hours',
     ];
+
+    /** The written parts of the plan, each edited on its own. */
+    private const array PARTS = ['outcome', 'done_means', 'not_included', 'after_run'];
 
     #[Locked]
     public string $epicId = '';
 
+    /** The tab that is open: "plan", or anything else for the run order. */
+    #[Url]
+    public string $tab = '';
+
+    public bool $showsNeeds = false;
+
     public bool $editing = false;
+
+    public bool $editingOrder = false;
+
+    /** @var array<array-key, mixed> The written parts being edited, by field. */
+    public array $partForm = [];
+
+    /** The identifier of the issue moved last, or empty. */
+    public string $movedIssue = '';
 
     /** @var array<string, mixed> */
     public array $epicForm = [];
@@ -98,6 +118,28 @@ class ShowEpic extends Component
         $this->editing = false;
     }
 
+    public function editPart(string $part): void
+    {
+        abort_unless(in_array($part, self::PARTS, true), 404);
+
+        $this->partForm[$part] = $this->epic()->getAttribute($part);
+    }
+
+    public function cancelPart(string $part): void
+    {
+        $this->resetErrorBag("partForm.{$part}");
+        unset($this->partForm[$part]);
+    }
+
+    public function savePart(string $part, UpdateEpic $updateEpic): void
+    {
+        abort_unless(in_array($part, self::PARTS, true), 404);
+
+        $this->change(fn () => $updateEpic->handle($this->epic(), Arr::only($this->partForm, $part)), 'partForm');
+
+        unset($this->partForm[$part]);
+    }
+
     public function addMilestone(AddMilestone $addMilestone): void
     {
         $milestone = $this->change(
@@ -141,11 +183,20 @@ class ShowEpic extends Component
     }
 
     /**
-     * Handle a row dropped at a new place. The browser counts places from 0.
+     * Handle a row dropped or moved to a new place. The browser counts places
+     * from 0.
      */
     public function move(string $identifier, int $place, MoveIssueInRunOrder $moveIssue): void
     {
+        $this->movedIssue = $identifier;
         $this->change(fn () => $moveIssue->handle($this->epic(), $identifier, $place + 1));
+    }
+
+    public function toggleOrderEditing(): void
+    {
+        $this->closeRow();
+        $this->reset('movedIssue');
+        $this->editingOrder = ! $this->editingOrder;
     }
 
     public function editRow(string $identifier): void
@@ -195,20 +246,27 @@ class ShowEpic extends Component
 
     public function render(): View
     {
+        $account = $this->account();
         $epic = $this->epic()->load([
             'project', 'author', 'milestones', 'runOrder.milestone', 'leftOut.milestone',
-            'leftOut.issue:id,project_id,number,title,status_id', 'leftOut.issue.project:id,prefix', 'leftOut.issue.status',
-            'latestRun.entries:id,run_id,outcome',
+            ...array_map(fn (string $relation): string => "leftOut.{$relation}", EpicIssue::STANDING),
+            'latestRun.author', 'latestRun.entries:id,run_id,outcome',
         ]);
+        $order = RunOrder::of($epic);
 
         return view('livewire.epics.show-epic', [
-            'account' => $this->account(),
+            'mayChange' => $this->user()->can('contribute', $account),
             'epic' => $epic,
-            'rows' => $epic->standing(),
-            'nextIssue' => $epic->nextIssue(),
-            'runs' => $epic->runs()->select(['id', 'public_id', 'epic_id', 'model', 'result', 'started_at'])
-                ->withCount('entries')->get(),
+            'order' => $order,
+            'leftOut' => $epic->leftOut->groupBy('left_out_reason'),
+            'milestoneRows' => $epic->runOrder->concat($epic->leftOut)->groupBy('milestone_id'),
             'statuses' => EpicStatus::cases(),
+            'parts' => [
+                'outcome' => [__('Outcome'), __('Add the outcome')],
+                'done_means' => [__('Done means'), __('Add what done means')],
+                'not_included' => [__('Not included'), __('Add what is not included')],
+                'after_run' => [__('After the run'), __('Add what comes after the run')],
+            ],
         ])->title($epic->name)->layoutData(['project' => $epic->project, 'section' => 'epics', 'epic' => $epic]);
     }
 

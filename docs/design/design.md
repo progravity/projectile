@@ -205,21 +205,28 @@ Right sidebar: Epics (in progress and planned, with health, a progress bar, and 
 ## Epic page
 
 1. **A trail** back to the project and its epics, the title, and the summary.
-2. **Progress**: "16 of 33 finished", with "1 waiting on you" at the right in `warn` when there is any, over a bar that shows both.
-3. **The command** to start or continue the run, `/epic-run local-demo`, under "To start the run" or "To continue the run". Leave it out when nothing is left to run.
+2. **Progress**: "16 of 33 finished", with "1 waiting on you" at the right in `warn` when there is any, over a bar that shows both. Waiting on you counts the run order's issues In Review. Leave this row out while the run order is empty.
+3. **The command** to start or continue the run, `/epic-run local-demo`, under "To start the run" before the first run and "To continue the run" after it. Leave it out when nothing is left to run: when no issue is in Backlog or Todo.
 4. **Two tabs**, Run order and Plan. The address remembers the tab.
 
-**Run order tab.** The heading counts what is left: "17 to go". Beside it are "Show needs" and the existing way to reorder.
+**What counts.** Only a Done issue is finished here. One In Review is not, even when its checks passed, although an issue that needs it can then go ahead. A canceled issue counts neither as finished nor as left to go, so it is not in the total either. Milestones count the same way, and include the issues not in this run.
+
+**Run order tab.** The heading counts what is left: "17 to go". When everything is finished it says "All 33 are finished". Beside it are "Show needs" and "Edit order".
 
 - The run order is a path. Each stretch of finished issues folds into one line, such as "1 to 10 are finished", that opens to list them.
-- An issue waiting on the user stays at its place in the order, with its question and an Answer button in a callout.
-- The next issue is the only large one, marked "Next".
-- Every other issue is one line. "Show needs" adds what each issue needs and, where there is one, what it delivers.
+- An issue waiting on the user stays at its place in the order, with its question and an Answer button in a callout. Answer opens the issue at its comments. One without a question says "Check the work" in place of the question and has no Answer button.
+- The next issue is large and marked "Next". An issue in progress is the same size, marked "Now", with the same supporting line as in Next up. Nothing else is large.
+- Every other issue is one line. "Show needs" adds what each issue needs and, where there is one, what it delivers. An issue that is not ready for a run says "Not ready yet" after its title.
+- A canceled issue stays at its place in `muted`, marked "Canceled".
+- When issues are left but none can start, a sentence under the heading says so.
 - **Not in this run** follows, with a reason for each. Issues with the same reason share one line that opens.
+- **Edit order** turns the path into a plain list of every issue. Each can be dragged or moved with its up and down buttons, and has an Edit button for what it delivers, its milestone, leaving it out and removing it. An issue cannot go ahead of one it needs; the reason shows on its row. The form to add an issue is below the list. With no run order yet, the form shows without Edit order.
 
 **Plan tab.** Outcome, Done means, Not included and After the run, each as a section with its own Edit. Leave out a part that is empty, except for an "Add" link.
 
-Right sidebar: Milestones with progress, Latest run with a link to all of the epic's runs, Run settings.
+"Edit epic" beside the title changes the name, summary, status, run settings and milestones. The epic's history is a closed line at the end of the card.
+
+Right sidebar: Milestones with progress, Latest run with the epic's health and a link to all of the epic's runs, Run settings, and About with the status and who wrote it. Leave out Milestones when there are none.
 
 ## Every other page
 

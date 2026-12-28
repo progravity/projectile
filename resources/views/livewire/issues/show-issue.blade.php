@@ -60,7 +60,7 @@
             </section>
         @endif
 
-        <section class="space-y-4">
+        <section id="comments" class="scroll-mt-16 space-y-4">
             <h2 class="text-section">{{ __('Comments') }}</h2>
 
             @forelse ($issue->comments as $comment)

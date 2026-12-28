@@ -1,6 +1,12 @@
 <x-page>
-    <x-trail :links="[$project->name => route('projects.show', $project->prefix)]" />
-    <h1 class="text-title">{{ __('Runs') }}</h1>
+    <x-trail :links="[
+        $project->name => route('projects.show', $project->prefix),
+        ...($epic ? [__('Runs') => route('projects.runs', $project->prefix)] : []),
+    ]" />
+    <h1 class="text-title break-words">{{ $epic ? __('Runs of :epic', ['epic' => $epic->name]) : __('Runs') }}</h1>
+    @if ($epic)
+        <p class="mt-1.5"><a href="{{ route('epics.show', $epic) }}" wire:navigate class="link text-sm">{{ __('Back to the epic') }}</a></p>
+    @endif
 
     @if ($runs->isEmpty())
         <p class="mt-6 text-muted">{{ __('No runs yet.') }}</p>

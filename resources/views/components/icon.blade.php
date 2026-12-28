@@ -27,6 +27,8 @@
         @case('menu') <path d="M3 5.5h14M3 10h14M3 14.5h14" /> @break
         @case('chevron-right') <path d="m8 5 5 5-5 5" /> @break
         @case('chevron-down') <path d="m5 8 5 5 5-5" /> @break
+        @case('arrow-up') <path d="M10 16V4.5M5 9l5-5 5 5" /> @break
+        @case('arrow-down') <path d="M10 4v11.5M5 11l5 5 5-5" /> @break
         @case('chevrons') <path d="m6.5 8 3.5-3.5L13.5 8M6.5 12l3.5 3.5 3.5-3.5" /> @break
     @endswitch
 </svg>
